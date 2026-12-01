@@ -1,8 +1,20 @@
+from ipaddress import IPv4Address
 from pathlib import Path
+import subprocess
 
 from artwork_store import migrate_legacy_artwork
 from gallery_library import build_library
 from paths import OUTPUT_DIR
+
+
+def birdnet_tailscale_host() -> str:
+    try:
+        result = subprocess.run(
+            ["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=2, check=True
+        )
+        return str(IPv4Address(result.stdout.strip()))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return "birdcanvas"
 
 
 def build_display_page() -> None:
@@ -13,7 +25,9 @@ def build_display_page() -> None:
     control_dir = OUTPUT_DIR / "control"
     control_dir.mkdir(parents=True, exist_ok=True)
     release = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
-    (control_dir / "index.html").write_text(CONTROL_HTML.replace("__BIRDCANVAS_VERSION__", release), encoding="utf-8")
+    html = CONTROL_HTML.replace("__BIRDCANVAS_VERSION__", release)
+    html = html.replace("__BIRDNET_TAILSCALE_HOST__", birdnet_tailscale_host())
+    (control_dir / "index.html").write_text(html, encoding="utf-8")
     print("✓ Dumb display page saved to output/index.html")
     print("✓ Phone control page saved to output/control/index.html")
     print("✓ Gallery library remains at output/gallery/index.html")
@@ -293,6 +307,7 @@ CONTROL_HTML = r'''<!DOCTYPE html>
           <div class="bird-activity-item"><span>Latest BirdNET detection</span><strong class="activity-latest">Checking…</strong></div>
         </div>
         <p class="bird-activity-note activity-note">Checking BirdNET-Go…</p>
+    <a class="bird-profile-link" href="http://__BIRDNET_TAILSCALE_HOST__:8080/" target="_blank" rel="noopener noreferrer">Open BirdNET-Go via Tailscale ↗</a>
       </div>
       <div class="card form-card"><strong>Portrait display</strong><div class="subtle">Artwork is prepared for the Frame in 9:16 portrait format.</div></div>
       <div class="card form-card"><strong>Next change</strong><div class="subtle" id="next-change">Loading…</div></div>
@@ -313,6 +328,7 @@ CONTROL_HTML = r'''<!DOCTYPE html>
       <div class="bird-activity-item"><span>Latest BirdNET detection · current collection</span><strong class="activity-latest">Checking…</strong></div>
     </div>
     <p class="bird-activity-note activity-note">Checking BirdNET-Go…</p>
+    <a class="bird-profile-link" href="http://__BIRDNET_TAILSCALE_HOST__:8080/" target="_blank" rel="noopener noreferrer">Open BirdNET-Go via Tailscale ↗</a>
   </div>
   <form id="bird-sighting-form" class="card form-card section">
     <h2>Seen a bird BirdNET missed?</h2>
