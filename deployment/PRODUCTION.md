@@ -68,3 +68,19 @@ sudo systemctl list-timers birdcanvas-wifi-recovery.timer --no-pager
 ```
 
 A complete kernel/system freeze cannot be recovered by software on the same Pi.
+
+## Automatic field-guide illustrations
+
+The existing 15-minute production timer also checks for missing illustrations.
+The default minimum BirdNET confidence is 0.8 and the separate daily limit is
+two image-generation attempts (including failed attempts), one per tick.
+Existing curated illustrations and manual replacements are preserved.
+A conservative vision review must pass before a 600×600 JPEG is published.
+Historical gaps are rechecked against the original BirdNET observation day
+if confidence was not previously recorded. If the historical data is gone,
+use the explicit Generate AI image button in the field guide. Manual requests
+share the same daily cap and can replace an AI default only after verification.
+Disable automatic generation with BIRDCANVAS_FIELD_GUIDE_AUTO=false; set
+BIRDCANVAS_FIELD_GUIDE_DAILY_LIMIT=0 to suspend all guide image generation.
+The runtime state and usage records are in data/field-guide-generation.json.
+AI verification is not a guarantee of ornithological accuracy.

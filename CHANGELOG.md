@@ -1,3 +1,11 @@
+## 0.25.7 — Automatic field-guide illustrations
+
+- Scan BirdNET detections on the existing production timer even when GalleryOS is closed.
+- Generate and verify missing field-guide illustrations, save 600×600 local default JPEGs, and preserve existing curated images and manual replacements.
+- Require 80% detection confidence by default; recheck historic catalogue gaps against BirdNET where possible.
+- Limit to two image attempts per local day, one per timer tick, with a persistent usage log and bounded retries.
+- Add an explicit GalleryOS generation queue for missing and AI images. Failed reviews retain the previous image.
+
 ## 0.25.4 — Raspberry Pi CPU temperature in System Status
 
 - Added the Pi CPU temperature to the existing live System Status health panel and diagnostics JSON, refreshed with the health dashboard.

@@ -310,6 +310,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if route == "/api/birds/illustration":
                 self.handle_bird_illustration_upload()
                 return
+            if route == "/api/birds/illustration/regenerate":
+                from field_guide_generation import queue_regeneration
+                payload = self.read_json_body()
+                queue_regeneration(str(payload.get("name", "")).strip(),
+                                   str(payload.get("scientific", "")).strip())
+                self.send_json({"ok": True, "message": "Queued for the next field-guide generation check."})
+                return
             if route == "/api/birds/illustration/restore":
                 payload = self.read_json_body()
                 name = str(payload.get("name", "")).strip()

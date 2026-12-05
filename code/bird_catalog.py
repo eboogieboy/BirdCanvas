@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import fcntl
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
@@ -72,7 +73,13 @@ def record_birds(birds: list[dict], *, path: Path = CATALOG_PATH) -> None:
     """Merge observed species into the persistent catalogue without inflating counts."""
     if not birds:
         return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _record_birds_unlocked(birds, path)
 
+
+def _record_birds_unlocked(birds, path):
     catalog = _load(path)
     entries = catalog["birds"]
     changed = False
@@ -103,6 +110,12 @@ def record_birds(birds: list[dict], *, path: Path = CATALOG_PATH) -> None:
                 default=last_seen,
             ),
         }
+
+        # Preserve the strongest recorded confidence across observations.
+        confidence = [float(v) for v in (existing.get("max_confidence"), bird.get("max_confidence"))
+                      if v is not None]
+        if confidence:
+            merged["max_confidence"] = max(confidence)
 
         if merged != existing:
             entries[key] = merged
