@@ -174,7 +174,7 @@ def create_diagnostics(current_status: dict[str, Any] | None = None) -> Path:
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("health.json", json.dumps(health_report(current_status), indent=2))
         archive.writestr("display-status.json", json.dumps(current_status or {}, indent=2))
-        for path in [DATA_DIR / "galleryos_state.json", DATA_DIR / "display_settings.json", LAST_GOOD_FILE, LOG_DIR / "canvasos.log", VERSION_FILE]:
+        for path in [DATA_DIR / "galleryos_state.json", DATA_DIR / "display_settings.json", DATA_DIR / "field-guide-generation.json", LAST_GOOD_FILE, LOG_DIR / "canvasos.log", VERSION_FILE]:
             if path.exists() and path.is_file(): archive.write(path, path.as_posix())
     log_event("info", "Diagnostics package created", {"path": str(destination)})
     return destination

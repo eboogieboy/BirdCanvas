@@ -702,6 +702,10 @@ function renderBirdCatalogue(){
     a.name.localeCompare(b.name));
   const customCount=all.filter(b=>b.overridden).length;
   $('#bird-catalog-summary').textContent=`${birdCatalogData.species_count||0} species · ${birdCatalogData.heard_count||0} heard · ${birdCatalogData.sighted_count||0} seen · ${birdCatalogData.missing_count||0} missing${customCount?` · ${customCount} custom`:''}`;
+  const workerStatus=birdCatalogData.field_guide_generation||{};
+  if(workerStatus.last_check){
+    $('#bird-catalog-summary').textContent+=' · AI '+(workerStatus.used||0)+'/'+workerStatus.daily_limit+' attempts today · checked '+new Date(workerStatus.last_check).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  }
   qa('[data-bird-catalog-filter]').forEach(button=>button.classList.toggle('active',button.dataset.birdCatalogFilter===birdCatalogFilter));
   grid.replaceChildren();
   if(!birds.length){
@@ -713,6 +717,19 @@ function renderBirdCatalogue(){
     tile.className='field-guide-tile';
     const state=bird.overridden?'Custom':bird.image_ready?'Ready':'Missing image';
     const stateClass=bird.overridden?'custom':bird.image_ready?'':'missing';
+    const generation=bird.generation||{}, attempt=generation.attempt||{}, worker=birdCatalogData.field_guide_generation||{};
+    const failure=attempt.error_type==='VerificationFailed'?'Species review did not pass':attempt.error_type==='ValueError'?'Image or review could not be validated':attempt.http_status?'API error (HTTP '+attempt.http_status+')':attempt.error_type||'Generation failed';
+    let generationText='';
+    if(generation.queued){
+      if(worker.last_result==='no_api_key')generationText='Queued · API key missing';
+      else if(worker.used>=worker.daily_limit)generationText='Queued · daily limit reached';
+      else if(attempt.status==='started'&&Date.now()-Date.parse(attempt.at)<20*60*1000)generationText='Generating image…';
+      else if(attempt.status==='failed')generationText='Queued for retry · '+failure;
+      else generationText='Queued · awaiting production check';
+    }else if(attempt.status==='failed')generationText='Last attempt failed · '+failure;
+    else if(attempt.status==='started')generationText='Last attempt did not report completion';
+    else if(attempt.status==='published')generationText='AI image verified and published';
+    const generationInfo=generationText?'<div class="field-guide-problem">'+escapeHtml(generationText)+'</div>':'';
     const problem=!bird.image_ready&&bird.problem?`<div class="field-guide-problem">${escapeHtml(bird.problem)}</div>`:'';
     const credit=bird.artist?`<div class="field-guide-credit">${escapeHtml(bird.artist)}</div>`:'';
     const heard=bird.heard&&bird.sighted?'Heard by BirdNET · seen manually':bird.heard?'Heard by BirdNET':bird.sighted?'Seen manually':'Not observed yet';
@@ -725,7 +742,7 @@ function renderBirdCatalogue(){
     const name=`<div class="field-guide-name">${escapeHtml(bird.name)}</div>`;
     const linkedName='<button class="field-guide-open" type="button" data-bird-profile>'+name+'</button>';
     const rspbHint=rspb?`<a class="field-guide-rspb" ${rspbAttrs}>RSPB species guide ↗</a>`:'';
-    tile.innerHTML=`${linkedPhoto}<div class="field-guide-copy">${linkedName}<div class="field-guide-rarity">${rarityMarkup(bird)}</div><div class="field-guide-credit">${heard}</div><span class="field-guide-state ${stateClass}">${state}</span>${credit}${problem}${rspbHint}<div class="field-guide-actions"><button class="field-guide-action" type="button" data-bird-replace>Replace</button>${restore}${regenerate}</div></div>`;
+    tile.innerHTML=`${linkedPhoto}<div class="field-guide-copy">${linkedName}<div class="field-guide-rarity">${rarityMarkup(bird)}</div><div class="field-guide-credit">${heard}</div><span class="field-guide-state ${stateClass}">${state}</span>${credit}${problem}${generationInfo}${rspbHint}<div class="field-guide-actions"><button class="field-guide-action" type="button" data-bird-replace>Replace</button>${restore}${regenerate}</div></div>`;
 
     tile.querySelectorAll('[data-bird-profile]').forEach(button=>button.onclick=()=>openBirdProfile(bird));
     tile.querySelector('[data-bird-replace]').onclick=()=>{
@@ -737,12 +754,15 @@ function renderBirdCatalogue(){
 
     const generateButton=tile.querySelector('[data-bird-regenerate]');
     if(generateButton){
+      generateButton.disabled=!!generation.queued;
+      if(generation.queued)generateButton.textContent='Queued';
       generateButton.onclick=async()=>{
         if(!confirm('Queue an AI field-guide image for '+bird.name+'? This uses BirdCanvas API credit.'))return;
         generateButton.disabled=true;
         try{
           const result=await post('/api/birds/illustration/regenerate',{name:bird.name,scientific:bird.scientific_name||''});
           $('#bird-override-status').textContent=(result&&result.message)||'Field-guide image queued; check back after the next scheduled run.';
+          await refreshBirdCatalogue();
         }catch(error){
           $('#bird-override-status').textContent=error.message;
           generateButton.disabled=false;

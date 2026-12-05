@@ -1,3 +1,9 @@
+## 0.25.8 — Field-guide generation feedback and retries
+
+- Show queued, failed, published and quota states with the last production check and daily attempt count.
+- Keep unsuccessful manual requests queued for bounded retries, preserve the two-attempt daily cap and include generation state in diagnostics.
+- Prioritise queued manual requests and run guide checks even if the normal production job raises.
+
 ## 0.25.7 — Automatic field-guide illustrations
 
 - Scan BirdNET detections on the existing production timer even when GalleryOS is closed.

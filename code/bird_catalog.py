@@ -129,6 +129,14 @@ def _record_birds_unlocked(birds, path):
 def catalogue(*, path: Path = CATALOG_PATH) -> dict:
     """Return starter + observed species with local tile-health status."""
     stored = _load(path)
+    try:
+        guide_state = json.loads((path.parent / "field-guide-generation.json").read_text(encoding="utf-8"))
+        if not isinstance(guide_state, dict):
+            guide_state = {}
+    except (OSError, ValueError):
+        guide_state = {}
+    guide_attempts = guide_state.get("attempts", {})
+    guide_queue = guide_state.get("manual", {})
     observed = {
         key: item
         for key, item in stored["birds"].items()
@@ -207,6 +215,10 @@ def catalogue(*, path: Path = CATALOG_PATH) -> dict:
                 "source_url": tile.get("source_url") or "",
                 "problem": tile.get("problem") or "",
                 "overridden": bool(tile.get("overridden")),
+                "generation": {
+                    "queued": key in guide_queue,
+                    "attempt": guide_attempts.get(key, {}),
+                },
             }
         )
 
@@ -220,5 +232,11 @@ def catalogue(*, path: Path = CATALOG_PATH) -> dict:
         "sighted_count": sum(1 for bird in birds if bird["sighted"]),
         "ready_count": len(birds) - missing,
         "missing_count": missing,
+        "field_guide_generation": {
+            "last_check": guide_state.get("last_check"),
+            "last_result": guide_state.get("last_result"),
+            "used": guide_state.get("used", 0) if guide_state.get("day") == datetime.now(LOCAL).date().isoformat() else 0,
+            "daily_limit": guide_state.get("daily_limit", 2),
+        },
         "birds": birds,
     }

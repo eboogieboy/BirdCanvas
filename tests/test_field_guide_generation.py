@@ -81,3 +81,25 @@ class FieldGuideTests(unittest.TestCase):
                 self.assertEqual(image.size, (600, 600))
             self.assertFalse(guide._generate("Brambling", "Fringilla montifringilla"))
         self.assertTrue(json.loads(metadata.read_text())["auto_generated"])
+
+
+    def test_manual_failure_remains_queued_and_can_retry(self):
+        from datetime import timedelta
+        name, scientific = "Brambling", "Fringilla montifringilla"
+        key = guide._identity(name, scientific)
+        guide._save({"manual": {key: {"name": name, "scientific_name": scientific}}})
+        with patch.object(guide, "_eligible", return_value=True), \
+             patch.object(guide, "_generate", side_effect=[guide.VerificationFailed("review"), True]) as gen:
+            self.assertEqual(guide.run(self.now)["status"], "failed")
+            self.assertIn(key, guide._load()["manual"])
+            self.assertEqual(guide._load()["attempts"][key]["error_type"], "VerificationFailed")
+            self.assertEqual(guide.run(self.now)["status"], "nothing_due")
+            self.assertEqual(guide.run(self.now + timedelta(minutes=15))["status"], "published")
+            self.assertNotIn(key, guide._load()["manual"])
+            self.assertEqual(gen.call_count, 2)
+
+    def test_missing_api_key_is_visible_without_spend(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
+            self.assertEqual(guide.run(self.now)["status"], "no_api_key")
+        self.assertEqual(guide._load()["last_result"], "no_api_key")
+        self.assertEqual(guide._load()["used"], 0)
