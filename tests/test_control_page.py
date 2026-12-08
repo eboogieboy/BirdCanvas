@@ -1,3 +1,4 @@
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,17 @@ import display
 
 
 class ControlPageTests(unittest.TestCase):
+    def test_frame_style_test_picker_matches_active_rotation(self):
+        from art_style_rotation import STYLES
+
+        picker = re.search(r'<select id="generation-test-style">(.*?)</select>', display.CONTROL_HTML, re.S)
+        self.assertIsNotNone(picker)
+        self.assertCountEqual(
+            re.findall(r'<option value="([^"]+)"', picker.group(1)),
+            [name for name, _ in STYLES],
+        )
+        self.assertIn('<option value="Geometric abstraction" selected>', picker.group(1))
+
     def test_query_selector_helpers_are_distinct(self):
         html = display.CONTROL_HTML
         self.assertIn(

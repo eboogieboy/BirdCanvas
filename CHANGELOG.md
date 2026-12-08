@@ -1,3 +1,7 @@
+## 0.25.10 — Frame style test choices
+
+- Add Animation and Monochrome to the existing Creative style test picker.
+
 ## 0.25.9 — More variety in BirdCanvas Frame artwork
 
 - Add playful cartoons, cel-shaded anime, black-and-white ink and charcoal to the existing artwork rotation.
