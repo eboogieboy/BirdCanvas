@@ -1,3 +1,9 @@
+## 0.25.9 — More variety in BirdCanvas Frame artwork
+
+- Add playful cartoons, cel-shaded anime, black-and-white ink and charcoal to the existing artwork rotation.
+- Keep the last three style families different and bring in one painterly edition every six, alternating Impressionism with the other painterly styles.
+- No changes to the generation schedule, delivery, field-guide illustrations or Mirror bird cards.
+
 ## 0.25.8 — Field-guide generation feedback and retries
 
 - Show queued, failed, published and quota states with the last production check and daily attempt count.

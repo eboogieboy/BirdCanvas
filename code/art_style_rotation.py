@@ -1,4 +1,4 @@
-"""Rotating BirdCanvas gallery art across ten distinct artistic families.
+"""Rotate BirdCanvas gallery art across distinct artistic families.
 
 The selector is entirely local; it adds no AI calls or generation cost.
 Historical artwork and old style names remain untouched.
@@ -6,6 +6,14 @@ Historical artwork and old style names remain untouched.
 from __future__ import annotations
 
 STYLE_FAMILIES = {
+    "animation": [
+        ("Playful cartoon", "Hand-drawn cartoon with bold confident contours, expressive bird poses, graphic shapes and flat colour; affectionate humour, not mascots or clip art."),
+        ("Cel-shaded anime", "Cinematic hand-drawn anime still with clean inked silhouettes, two-tone cel shading, atmospheric painted backgrounds and striking light; no panels or lettering."),
+    ],
+    "monochrome": [
+        ("Black-and-white ink", "Strictly black and white archival ink on white paper; brush silhouettes, restrained dry brush or hatching, and decisive negative space; no tint or accent colours."),
+        ("Charcoal drawing", "Strictly monochrome graphite-grey, charcoal black and white paper; textured smudged charcoal, lifted highlights, soft edges and legible bird silhouettes; no tint."),
+    ],
     "modern_graphic": [
         ("Pop art", "Luminous saturated screenprint colour, bold comic-style contours, flat graphic shapes and striking contrast."),
         ("Constructivist modernism", "Asymmetric modernist diagonal blocks, dynamic geometry, strong colours and radical poster composition; no lettering."),
@@ -89,9 +97,8 @@ STYLE_LOOKUP = {
 
 BOLD_FAMILIES = tuple(f for f in STYLE_FAMILIES if f != "atmospheric")
 FAMILY_COOLDOWN = 3
-# One atmospheric contrast in every ~10 automatic editions, rather than the
-# overly frequent painterly return of earlier releases.
-BOLD_BEFORE_ATMOSPHERIC = 9
+# One painterly contrast every six automatic editions.
+BOLD_BEFORE_ATMOSPHERIC = 5
 
 
 def get_style(name: str) -> dict[str, str]:
@@ -103,7 +110,7 @@ def get_style(name: str) -> dict[str, str]:
 
 
 def choose_style(history, preferred_style=None):
-    """Rotate across ten families, keeping the last three families different.
+    """Rotate through the families without repeating any of the last three.
 
     Explicit manual style tests do not influence automatic family selection.
     Sliding-window logic works even when old creative history is pruned.
@@ -131,18 +138,21 @@ def choose_style(history, preferred_style=None):
         family = "atmospheric"
     else:
         choices = [f for f in BOLD_FAMILIES if f not in blocked]
-        family = min(
-            choices,
-            key=lambda f: (
-                recent.count(f),
-                BOLD_FAMILIES.index(f),
-            ),
-        )
+        # Full available history keeps larger families from starving when
+        # the atmospheric cadence is shorter than the non-painterly cycle.
+        last_family_index = {f: i for i, f in enumerate(families)}
+        family = min(choices, key=lambda f: last_family_index.get(f, -1))
+
+    if family == "atmospheric":
+        painterly = [name for previous_family, name in normal if previous_family == family]
+        if not painterly or painterly[-1] != "Impressionism":
+            return get_style("Impressionism")
 
     recently_used_styles = set(used[-5:])
     candidates = [
         entry for entry in STYLE_FAMILIES[family]
         if entry[0] not in recently_used_styles
+        and not (family == "atmospheric" and entry[0] == "Impressionism")
     ]
     if not candidates:
         candidates = STYLE_FAMILIES[family]
