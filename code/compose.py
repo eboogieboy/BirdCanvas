@@ -904,7 +904,7 @@ Also avoid:
 • greetings cards
 • clip art
 • stock illustration
-• children's illustration
+• generic clip art or stock picture-book styling (intentional animation is welcome when selected)
 • AI cliché imagery
 • overly busy scenes
 • text
@@ -1643,6 +1643,16 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     # the Creative Director planning step.
     family = art_style["family"]
     image_family_contract = {
+        "animation": (
+            "FINAL VISUAL RULE: A genuinely hand-drawn cartoon or cel-shaded anime "
+            "still as selected, with expressive bird poses and clearly drawn shapes "
+            "across the scene. No filtered photo, clip art or text."
+        ),
+        "monochrome": (
+            "FINAL VISUAL RULE: Strict neutral black, white and greys, no tint "
+            "or accent colour. Distinctive physical ink or charcoal marks and paper "
+            "texture throughout, not a desaturated photograph."
+        ),
         "modern_graphic": (
             "FINAL VISUAL RULE: Flat-colour graphic design, emphatic silhouettes "
             "and designed geometry must dominate, not realistic photography."

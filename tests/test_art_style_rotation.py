@@ -22,30 +22,46 @@ class ArtStyleRotationTests(unittest.TestCase):
         ]
         self.assertNotEqual(choose_style(history)["name"], "Storybook illustration")
 
-    def test_ten_families_and_existing_styles_are_preserved(self):
+    def test_new_families_add_styles_without_removing_existing_ones(self):
         from art_style_rotation import STYLE_FAMILIES
-        self.assertEqual(len(STYLE_FAMILIES), 10)
+        self.assertEqual(len(STYLE_FAMILIES), 12)
         self.assertGreaterEqual(len(STYLES), 50)
         names = [name for name, _ in STYLES]
         for preserved in (
             "Pop art", "Oil painting", "Japanese woodblock", "Art Deco",
             "Stained glass", "Graphic novel", "Paper collage", "Surrealism",
             "Linocut", "Impressionism", "Folk art", "Geometric abstraction",
+            "Playful cartoon", "Cel-shaded anime", "Black-and-white ink", "Charcoal drawing",
         ):
             self.assertIn(preserved, names)
 
-    def test_contrasting_rotation_is_ten_distinct_families(self):
+    def test_rotation_keeps_all_families_and_prioritises_impressionism(self):
         history = []
         families = []
-        for _ in range(50):
+        for _ in range(120):
             choice = choose_style(history[-100:])
             self.assertNotIn(choice["family"], families[-3:])
             families.append(choice["family"])
             history.append({"art_style": choice["name"], "edition": "daily"})
-        self.assertEqual(len(set(families[:10])), 10)
-        self.assertEqual(families.count("atmospheric"), 5)
-        for index in range(0, 50, 10):
-            self.assertEqual(len(set(families[index:index + 10])), 10)
+        self.assertEqual(families[:2], ["animation", "monochrome"])
+        self.assertEqual(len(set(families[:14])), 12)
+        self.assertEqual(
+            [i for i, family in enumerate(families) if family == "atmospheric"],
+            list(range(5, 120, 6)),
+        )
+        selected = {item["art_style"] for item in history}
+        self.assertTrue({"Playful cartoon", "Cel-shaded anime", "Black-and-white ink", "Charcoal drawing"} <= selected)
+        self.assertEqual(sum(item["art_style"] == "Impressionism" for item in history), 10)
+
+    def test_new_families_enter_existing_rotation_without_resetting_history(self):
+        history = [{"art_style": name, "edition": "daily"} for name in (
+            "Pop art", "Geometric abstraction", "Linocut", "Mosaic mural",
+            "Textile tapestry", "Oil painting", "Cyanotype",
+        )]
+        choice = choose_style(history)
+        self.assertEqual(choice["name"], "Playful cartoon")
+        history.append({"art_style": choice["name"], "edition": "daily"})
+        self.assertEqual(choose_style(history)["name"], "Black-and-white ink")
 
     def test_manual_style_tests_do_not_advance_daily_rotation(self):
         daily = [

@@ -325,6 +325,16 @@ def create_art_direction(
     art_style = art_style or {"name": "Contemporary gallery art", "guidance": "Create original gallery-quality artwork."}
     family = art_style.get("family", "atmospheric")
     family_contracts = {
+        "animation": (
+            "Clearly HAND-DRAWN ANIMATION throughout; embrace the chosen cartoon "
+            "or cel-shaded anime treatment, with bird silhouettes and markings intact. "
+            "Playful character is welcome; no stock clip art."
+        ),
+        "monochrome": (
+            "Strict MONOCHROME: black, white and neutral grey only. Use the visible "
+            "mark-making and paper texture of the chosen ink or charcoal medium, "
+            "not a desaturated colour image."
+        ),
         "modern_graphic": (
             "Unmistakable modern GRAPHIC DESIGN: decisive flat colour, "
             "confident outlines, stylised bird shapes and strong grid/shape "
@@ -480,7 +490,7 @@ Creative principles:
 - keep important forms safely inside the central 80% width for the 9:16 crop
 - full bleed; no borders, mats, text, labels, signatures, watermarks or humans
 - avoid wildlife-calendar art, field-guide plates, greeting cards, stock illustration,
-  children's illustration, AI clichés and overly busy scenes
+  generic clip art, AI clichés and overly busy scenes; follow the required medium, including drawn animation when selected
 - the image must convincingly look like the chosen artistic medium WITHOUT
   the title: abstract means genuinely non-representational, graphic means
   visibly drawn/printed/flat-colour, not filtered photographic scenery

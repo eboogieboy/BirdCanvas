@@ -241,6 +241,8 @@ class GenerationAITests(unittest.TestCase):
             ("kinetic_optical", "Op art", "OPTICAL/KINETIC"),
             ("digital_new_media", "Glitch collage", "COMPUTATIONAL ARTWORK"),
             ("decorative_heritage", "Art Nouveau", "HERITAGE DECORATIVE"),
+            ("animation", "Cel-shaded anime", "HAND-DRAWN ANIMATION"),
+            ("monochrome", "Black-and-white ink", "Strict MONOCHROME"),
         ):
             with self.subTest(family=family):
                 with patch.object(
