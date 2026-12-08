@@ -378,6 +378,14 @@ CONTROL_HTML = r'''<!DOCTYPE html>
     <div class="field section">
       <label for="generation-test-style">Creative style test</label>
       <select id="generation-test-style">
+        <optgroup label="Animation">
+          <option value="Playful cartoon">Playful cartoon</option>
+          <option value="Cel-shaded anime">Cel-shaded anime</option>
+        </optgroup>
+        <optgroup label="Monochrome">
+          <option value="Black-and-white ink">Black-and-white ink</option>
+          <option value="Charcoal drawing">Charcoal drawing</option>
+        </optgroup>
         <optgroup label="Modern / graphic">
           <option value="Pop art">Pop art</option>
           <option value="Constructivist modernism">Constructivist modernism</option>
