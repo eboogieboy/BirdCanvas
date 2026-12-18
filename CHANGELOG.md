@@ -1,3 +1,9 @@
+## 0.25.11 — More varied Frame scenes
+
+- Shuffle all Frame media without repeats within a deck; keep similar styles apart.
+- Rotate scene composition and setting independently, with a 30-day cooldown for distinctive garden props.
+- Leave existing artwork, the schedule and field-guide illustrations unchanged.
+
 ## 0.25.10 — Frame style test choices
 
 - Add Animation and Monochrome to the existing Creative style test picker.

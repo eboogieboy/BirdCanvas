@@ -11,6 +11,7 @@ from generation_settings import excluded_birds
 from paths import OUTPUT_DIR, DATA_DIR
 import generation_ai
 from art_style_rotation import choose_style
+from art_scene_rotation import choose_scene, scene_contract
 OUTPUT = OUTPUT_DIR / "final_scene.png"
 CANDIDATE_DIR = OUTPUT_DIR / "candidates"
 MAX_ATTEMPTS = 2
@@ -149,6 +150,8 @@ def save_creative_history(
     creative_dna=None,
     art_style=None,
     edition="daily",
+    style_deck=None,
+    scene_rotation=None,
 ):
     """Persist creative memory without making another paid API call."""
     HISTORY_FILE.parent.mkdir(exist_ok=True)
@@ -191,6 +194,8 @@ def save_creative_history(
         "originality": critique.get("originality", 0),
         "featured_birds": list(featured_birds or []),
         "creative_dna": dna,
+        **({"style_deck": style_deck} if style_deck is not None and edition != "style_test" else {}),
+        **({"scene_rotation": scene_rotation} if scene_rotation is not None and edition != "style_test" else {}),
     })
 
     HISTORY_FILE.write_text(json.dumps(history, indent=2))
@@ -1620,6 +1625,10 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     print("Subject balance:", subject_balance)
 
     art_style = choose_style(history, preferred_style=style_override)
+    scene = choose_scene(history, today=date.today(), allow_prop=art_style["family"] in {
+        "animation", "illustration_print", "atmospheric", "monochrome",
+    })
+    visual_plan = scene_contract(scene)
     print("Artistic tradition:", art_style["name"], "— family:", art_style["family"])
     print("Creating consolidated creative direction...")
     direction = generation_ai.create_art_direction(
@@ -1631,6 +1640,7 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
         observation_window=observation_window,
         subject_balance=subject_balance,
         art_style=art_style,
+        visual_plan=visual_plan,
     )
 
     movements = direction["movement_options"]
@@ -1696,10 +1706,19 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     }[family]
     brief["art_style"] = art_style["name"]
     brief["art_family"] = art_style["family"]
+    brief["scene_rotation"] = scene
+
+    def remember_artwork(critique):
+        save_creative_history(
+            selected_movement, brief, critique, featured_birds=birds,
+            creative_dna=creative_dna, art_style=art_style["name"], edition=edition,
+            style_deck=art_style.get("style_deck"), scene_rotation=scene,
+        )
     base_prompt = (
         "MANDATORY CREATIVE DIRECTION FOR THIS EDITION: "
         + art_style["name"] + ". " + art_style["guidance"] + "\n"
         + image_family_contract + "\n"
+        + visual_plan + "\n"
         "Interpret the ENTIRE artwork, birds and environment alike, through this "
         "distinct artistic tradition. Do not drift back to the previous muted, "
         "weathered mixed-media house style unless it is this edition\x27s selected medium. "
@@ -1755,6 +1774,7 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
             critique = review["critique"]
         except Exception as error:
             print(f"Artwork review failed, keeping generated artwork: {error}")
+            remember_artwork({})
             return {
                 "birds": birds,
                 "brief": brief,
@@ -1795,15 +1815,7 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
                     "Accepting artwork without another paid generation."
                 )
 
-            save_creative_history(
-                selected_movement,
-                brief,
-                critique,
-                featured_birds=birds,
-                creative_dna=creative_dna,
-                art_style=art_style["name"],
-                edition=edition,
-            )
+            remember_artwork(critique)
 
             return {
                 "birds": birds,
@@ -1842,6 +1854,7 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
         print(correction)
 
     print("⚠ Maximum attempts reached. Publishing latest artwork.")
+    remember_artwork(critique)
     print(f"✓ Artwork prepared at {OUTPUT}")
 
     return {
