@@ -135,25 +135,47 @@ def choose_style(history, preferred_style=None):
         if isinstance(name, str) and name in STYLE_LOOKUP
     ))
     if not remaining:
-        remaining = list(STYLE_LOOKUP)
-        # Deterministic between retries of the same history, different each round.
+        # Build the entire order before saving it, so a close pairing at the
+        # tail can be reshuffled instead of being forced on the final days.
+        used = [item["art_style"] for item in normal]
         seed = "|".join(f"{item.get('date', '')}:{item['art_style']}" for item in normal[-12:])
-        random.Random("birdcanvas-frame-v1:" + seed).shuffle(remaining)
+        rng = random.Random("birdcanvas-frame-v1:" + seed)
+        best = (len(STYLE_LOOKUP) + 1, [])
+        for _ in range(24):
+            pool = list(STYLE_LOOKUP)
+            rng.shuffle(pool)
+            order, clashes = _deal_order(pool, used)
+            if clashes < best[0]:
+                best = (clashes, order)
+            if not clashes:
+                break
+        remaining = best[1]
 
-    used = [item["art_style"] for item in normal]
-    families = [STYLE_LOOKUP[name]["family"] for name in used]
-    counts = Counter(STYLE_LOOKUP[name]["family"] for name in remaining)
+    selected, *unused = remaining
+    return {**get_style(selected), "style_deck": unused}
 
-    def priority(name):
-        family = STYLE_LOOKUP[name]["family"]
-        neighbour = STYLE_NEIGHBOURS.get(name)
-        return (
-            bool(used and (family == families[-1] or name == used[-1]
-                 or (neighbour and neighbour == STYLE_NEIGHBOURS.get(used[-1])))),
-            family in families[-3:],
-            -counts[family],  # avoid concentrating one family at the end
-        )
 
-    selected = min(remaining, key=priority)
-    remaining.remove(selected)
-    return {**get_style(selected), "style_deck": remaining}
+def _deal_order(pool, used):
+    order = []
+    recent = used[-3:]
+    clashes = 0
+    while pool:
+        families = [STYLE_LOOKUP[name]["family"] for name in recent]
+        counts = Counter(STYLE_LOOKUP[name]["family"] for name in pool)
+
+        def priority(name):
+            family = STYLE_LOOKUP[name]["family"]
+            neighbour = STYLE_NEIGHBOURS.get(name)
+            return (
+                bool(recent and (family == families[-1] or name == recent[-1]
+                     or (neighbour and neighbour == STYLE_NEIGHBOURS.get(recent[-1])))),
+                family in families,
+                -counts[family],
+            )
+
+        selected = min(pool, key=priority)
+        clashes += priority(selected)[0]
+        pool.remove(selected)
+        order.append(selected)
+        recent = (recent + [selected])[-3:]
+    return order, clashes
