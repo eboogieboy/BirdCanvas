@@ -35,33 +35,34 @@ class ArtStyleRotationTests(unittest.TestCase):
         ):
             self.assertIn(preserved, names)
 
-    def test_rotation_keeps_all_families_and_prioritises_impressionism(self):
-        history = []
-        families = []
-        for _ in range(120):
-            choice = choose_style(history[-100:])
-            self.assertNotIn(choice["family"], families[-3:])
-            families.append(choice["family"])
-            history.append({"art_style": choice["name"], "edition": "daily"})
-        self.assertEqual(families[:2], ["animation", "monochrome"])
-        self.assertEqual(len(set(families[:14])), 12)
-        self.assertEqual(
-            [i for i, family in enumerate(families) if family == "atmospheric"],
-            list(range(5, 120, 6)),
-        )
-        selected = {item["art_style"] for item in history}
-        self.assertTrue({"Playful cartoon", "Cel-shaded anime", "Black-and-white ink", "Charcoal drawing"} <= selected)
-        self.assertEqual(sum(item["art_style"] == "Impressionism" for item in history), 10)
+    def test_deals_every_style_once_in_each_deck_across_restarts(self):
+        from art_style_rotation import STYLE_NEIGHBOURS
+        names = {name for name, _ in STYLES}
+        previous = None
+        for legacy in ("Pop art", "Linocut", "Oil painting", "Charcoal drawing"):
+            history = [{"art_style": legacy, "edition": "daily"}]
+            for _ in range(4):
+                seen = set()
+                for __ in range(len(names)):
+                    choice = choose_style(history[-100:])
+                    self.assertNotIn(choice["name"], seen)
+                    seen.add(choice["name"])
+                    if previous:
+                        self.assertNotEqual(choice["family"], previous["family"])
+                        neighbour = STYLE_NEIGHBOURS.get(choice["name"])
+                        if neighbour:
+                            self.assertNotEqual(neighbour, STYLE_NEIGHBOURS.get(previous["name"]))
+                    previous = choice
+                    history.append({"art_style": choice["name"], "edition": "daily",
+                                    "style_deck": choice["style_deck"]})
+                self.assertEqual(seen, names)
+            previous = None
 
-    def test_new_families_enter_existing_rotation_without_resetting_history(self):
-        history = [{"art_style": name, "edition": "daily"} for name in (
-            "Pop art", "Geometric abstraction", "Linocut", "Mosaic mural",
-            "Textile tapestry", "Oil painting", "Cyanotype",
-        )]
-        choice = choose_style(history)
-        self.assertEqual(choice["name"], "Playful cartoon")
-        history.append({"art_style": choice["name"], "edition": "daily"})
-        self.assertEqual(choose_style(history)["name"], "Black-and-white ink")
+    def test_legacy_history_avoids_repeating_last_family(self):
+        for name, _ in STYLES:
+            prior = choose_style([], preferred_style=name)
+            actual = choose_style([{"art_style": name, "edition": "daily"}])
+            self.assertNotEqual(actual["family"], prior["family"])
 
     def test_manual_style_tests_do_not_advance_daily_rotation(self):
         daily = [
@@ -70,7 +71,7 @@ class ArtStyleRotationTests(unittest.TestCase):
         ]
         preview = daily + [
             {"art_style": "Ceramic mural", "edition": "style_test"},
-            {"art_style": "Cyanotype", "edition": "style_test"},
+            {"art_style": "Cyanotype", "edition": "style_test", "style_deck": ["Photogram"]},
         ]
         self.assertEqual(choose_style(daily), choose_style(preview))
 

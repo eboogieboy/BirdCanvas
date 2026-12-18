@@ -320,6 +320,7 @@ def create_art_direction(
     observation_window: str,
     subject_balance: str,
     art_style: dict[str, str] | None = None,
+    visual_plan: str = "",
 ) -> dict[str, Any]:
     """One strong call replaces movement, selection, brief, DNA and prompt calls."""
     art_style = art_style or {"name": "Contemporary gallery art", "guidance": "Create original gallery-quality artwork."}
@@ -412,6 +413,8 @@ REQUIRED ARTISTIC MEDIUM: {art_style['name']}
 MEDIUM CHARACTERISTICS: {art_style['guidance']}
 ARTISTIC FAMILY: {family}
 MANDATORY FAMILY VISUAL CONTRACT: {family_contract}
+MANDATORY SCENE DIRECTION (overrides the optional setting examples below):
+{visual_plan}
 Selected species: {json.dumps(birds)}
 Light identity cues: {json.dumps(art_cues, indent=2)}
 Recent creative history: {json.dumps(_compact_history(history), indent=2)}
@@ -421,7 +424,7 @@ The family visual contract outranks default scenery, coastal ambience and
 conventional prettiness. The chosen process must be identifiable without
 the artwork title. Do not paint a familiar landscape and apply a cosmetic
 filter. Invent the whole image in the specified visual medium.
-1. Consider FIVE different concepts within the REQUIRED ARTISTIC MEDIUM. They should differ in visual structure and composition, not medium.
+1. Consider FIVE different concepts within the REQUIRED ARTISTIC MEDIUM. Explore different visual treatments within the assigned composition and setting, not different media.
 2. Select the strongest concept for today's birds, retaining the required artistic medium. Prefer a specific, internally convincing composition over the most ornate, picturesque or conventionally pretty concept.
 3. Develop it into a curator's brief.
 4. Extract concise Creative DNA for future anti-repetition memory.

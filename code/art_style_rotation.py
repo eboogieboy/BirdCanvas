@@ -5,6 +5,9 @@ Historical artwork and old style names remain untouched.
 """
 from __future__ import annotations
 
+from collections import Counter
+import random
+
 STYLE_FAMILIES = {
     "animation": [
         ("Playful cartoon", "Hand-drawn cartoon with bold confident contours, expressive bird poses, graphic shapes and flat colour; affectionate humour, not mascots or clip art."),
@@ -95,10 +98,14 @@ STYLE_LOOKUP = {
     for name, guidance in entries
 }
 
-BOLD_FAMILIES = tuple(f for f in STYLE_FAMILIES if f != "atmospheric")
-FAMILY_COOLDOWN = 3
-# One painterly contrast every six automatic editions.
-BOLD_BEFORE_ATMOSPHERIC = 5
+# Some visually close media live in different catalogue families.
+STYLE_NEIGHBOURS = {
+    "Japanese woodblock": "relief_print",
+    "Linocut": "relief_print",
+    "Arts and Crafts print": "relief_print",
+    "Pop art": "screenprint",
+    "Screenprint": "screenprint",
+}
 
 
 def get_style(name: str) -> dict[str, str]:
@@ -110,57 +117,43 @@ def get_style(name: str) -> dict[str, str]:
 
 
 def choose_style(history, preferred_style=None):
-    """Rotate through the families without repeating any of the last three.
-
-    Explicit manual style tests do not influence automatic family selection.
-    Sliding-window logic works even when old creative history is pruned.
-    """
+    """Deal each active medium once; persist the unused cards in creative history."""
     if preferred_style and preferred_style != "surprise":
         return get_style(preferred_style)
 
     normal = [
-        (STYLE_LOOKUP[item["art_style"]]["family"], item["art_style"])
-        for item in history
-        if isinstance(item, dict)
-        and item.get("art_style") in STYLE_LOOKUP
+        item for item in history if isinstance(item, dict)
         and item.get("edition") != "style_test"
+        and item.get("art_style") in STYLE_LOOKUP
     ]
-    families = [family for family, _ in normal]
-    used = [name for _, name in normal]
-    blocked = set(families[-FAMILY_COOLDOWN:])
-    recent = families[-BOLD_BEFORE_ATMOSPHERIC:]
-
-    atmospheric_due = (
-        len(recent) == BOLD_BEFORE_ATMOSPHERIC
-        and "atmospheric" not in recent
+    previous = next(
+        (item for item in reversed(normal) if isinstance(item.get("style_deck"), list)),
+        {},
     )
-    if atmospheric_due:
-        family = "atmospheric"
-    else:
-        choices = [f for f in BOLD_FAMILIES if f not in blocked]
-        # Full available history keeps larger families from starving when
-        # the atmospheric cadence is shorter than the non-painterly cycle.
-        last_family_index = {f: i for i, f in enumerate(families)}
-        family = min(choices, key=lambda f: last_family_index.get(f, -1))
+    remaining = list(dict.fromkeys(
+        name for name in previous.get("style_deck", [])
+        if isinstance(name, str) and name in STYLE_LOOKUP
+    ))
+    if not remaining:
+        remaining = list(STYLE_LOOKUP)
+        # Deterministic between retries of the same history, different each round.
+        seed = "|".join(f"{item.get('date', '')}:{item['art_style']}" for item in normal[-12:])
+        random.Random("birdcanvas-frame-v1:" + seed).shuffle(remaining)
 
-    if family == "atmospheric":
-        painterly = [name for previous_family, name in normal if previous_family == family]
-        if not painterly or painterly[-1] != "Impressionism":
-            return get_style("Impressionism")
+    used = [item["art_style"] for item in normal]
+    families = [STYLE_LOOKUP[name]["family"] for name in used]
+    counts = Counter(STYLE_LOOKUP[name]["family"] for name in remaining)
 
-    recently_used_styles = set(used[-5:])
-    candidates = [
-        entry for entry in STYLE_FAMILIES[family]
-        if entry[0] not in recently_used_styles
-        and not (family == "atmospheric" and entry[0] == "Impressionism")
-    ]
-    if not candidates:
-        candidates = STYLE_FAMILIES[family]
-    name, guidance = min(
-        candidates,
-        key=lambda entry: (
-            used.count(entry[0]),
-            STYLE_FAMILIES[family].index(entry),
-        ),
-    )
-    return {"name": name, "guidance": guidance, "family": family}
+    def priority(name):
+        family = STYLE_LOOKUP[name]["family"]
+        neighbour = STYLE_NEIGHBOURS.get(name)
+        return (
+            bool(used and (family == families[-1] or name == used[-1]
+                 or (neighbour and neighbour == STYLE_NEIGHBOURS.get(used[-1])))),
+            family in families[-3:],
+            -counts[family],  # avoid concentrating one family at the end
+        )
+
+    selected = min(remaining, key=priority)
+    remaining.remove(selected)
+    return {**get_style(selected), "style_deck": remaining}
