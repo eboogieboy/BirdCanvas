@@ -1,3 +1,11 @@
+## 0.26.0 — Garden almanac and collections
+
+- Library and Home give dated default titles a local name without rewriting archives. The creative director supplies a title and caption for new pictures. Renames take priority.
+- Open Birds → Garden almanac for monthly activity, yearly first and last dates, gaps, possible returnees and median first morning detections (03:00–10:00 local time). BirdNET matches are provisional. Manual dots indicate separate visual records. Earlier rankings stay usable during background morning-time backfill.
+- The next scheduled fresh observation starts the North East series at Tynemouth Priory. Subsequent qualifying editions rotate seven settings at least 14 days apart. No separate image charge for these.
+- Special editions use one additional normal generation run at most every 28 days. Scheduled windows crossing 20 Mar, 21 Jun, 22 Sep, 3 Oct or 21 Dec mark the seasons or project anniversary. Dates are calendar markers. New eligible manual sightings against archive history, crossing 100 recorded species and the year's first visually recorded swallow can also trigger a print. Counts include provisional audio records.
+- A later idle production tick claims the special once, checks exclusions again and saves it to the Library only. See Schedule for its status. Regular Frame delivery and manual regenerations remain independent.
+
 ## 0.25.11 — More varied Frame scenes
 
 - Shuffle all Frame media without repeats within a deck; keep similar styles apart.

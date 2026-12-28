@@ -27,6 +27,7 @@ def build_display_page() -> None:
     release = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
     html = CONTROL_HTML.replace("__BIRDCANVAS_VERSION__", release)
     html = html.replace("__BIRDNET_TAILSCALE_HOST__", birdnet_tailscale_host())
+    html = html.replace("</body>", "<script>" + Path(__file__).with_name("almanac.js").read_text(encoding="utf-8") + "</script></body>")
     (control_dir / "index.html").write_text(html, encoding="utf-8")
     print("✓ Dumb display page saved to output/index.html")
     print("✓ Phone control page saved to output/control/index.html")
@@ -283,6 +284,15 @@ CONTROL_HTML = r'''<!DOCTYPE html>
 
 .field-guide-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.field-guide-controls input{grid-column:1/-1}.field-guide-controls input,.field-guide-controls select{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}.field-guide-open{display:block;width:100%;border:0;padding:0;background:transparent;text-align:left;color:inherit;cursor:pointer}.field-guide-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.field-guide-open .field-guide-name{margin:0}.field-guide-open:hover .field-guide-name{text-decoration:underline}.bird-profile-image{width:min(100%,260px);aspect-ratio:1;object-fit:contain;display:block;margin:auto;background:#eee9dd;border-radius:16px}.bird-profile-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.bird-profile-fact{padding:12px;background:var(--soft);border-radius:12px;line-height:1.4}.bird-profile-fact span{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}.bird-profile-fact strong{font-size:13px}.bird-profile-history{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.bird-profile-months{display:grid;gap:7px;margin:12px 0}.bird-profile-month{display:grid;grid-template-columns:57px 1fr 35px;align-items:center;gap:9px;font-size:12px;color:var(--muted)}.bird-profile-track{background:var(--soft);height:11px;border-radius:12px;overflow:hidden}.bird-profile-bar{height:100%;background:#658574;border-radius:12px}.bird-profile-link{display:inline-block;margin:12px 0;color:var(--accent);font-weight:750}.bird-profile-note{color:var(--muted);font-size:12px;line-height:1.5}
 .health-overview{width:100%;display:flex;align-items:center;gap:11px;text-align:left;color:var(--ink);padding:14px 18px;cursor:pointer}.health-indicator{width:11px;height:11px;border-radius:50%;background:#a28c57;flex-shrink:0}.health-indicator.ok{background:#4b8263}.health-indicator.error{background:#bd5555}.health-indicator.warning{background:#bb9650}.health-overview .health-summary{flex:1;min-width:0}.health-overview .health-summary strong{display:block}.health-overview .health-summary small{display:block;color:var(--muted);margin-top:3px}.health-row{display:flex;gap:12px;justify-content:space-between;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}.health-row:last-child{border:0}.health-state{font-size:12px;font-weight:800;white-space:nowrap}.health-state.ok{color:#417556}.health-state.error{color:#ab3939}.health-state.warning,.health-state.unknown{color:#936d31}
+#alm-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+#alm-grid button{padding:9px 0;border:1px solid transparent;border-radius:8px;background:var(--soft);color:var(--ink)}
+#alm-grid .unknown{border:1px dashed #999;background:transparent}
+#alm-grid .few{background:#d6e6d6;color:#182e25}
+#alm-grid .some{background:#8ab49c;color:#12271e}
+#alm-grid .many{background:#305444;color:white}
+#almanac summary{cursor:pointer}
+#alm-body select,#alm-body input{width:100%;min-width:0}
+#alm-rows td{padding:6px 3px;border-top:1px solid var(--line);font-size:13px}
 .visitor-leaderboard{margin-top:18px}.visitor-leaderboard .lb-title{font:700 22px/1.2 Georgia,serif;margin:0 0 7px}.lb-controls{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}.lb-period{flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:11px;padding:10px 7px;white-space:nowrap;font-size:12px;font-weight:750;min-width:60px}.lb-period.active{background:var(--accent);color:#fff;border-color:var(--accent)}.lb-progress{font-size:12px;color:var(--muted);line-height:1.45;padding:3px 0 11px}.lb-list{display:grid;gap:12px}.lb-entry{display:grid;gap:6px}.lb-line{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px}.lb-name{font-weight:750;min-width:0}.lb-numbers{color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}.lb-score{font-weight:850;color:var(--accent)}.lb-track{height:10px;background:var(--soft);border-radius:999px;overflow:hidden}.lb-fill{background:#668878;height:100%;border-radius:999px;min-width:0;transition:width .3s ease}.lb-entry:first-child .lb-fill{background:#345b48}.lb-note{font-size:11px;line-height:1.5;color:var(--muted);margin:12px 0 0}
 @media(min-width:700px){.home-overview{grid-template-columns:340px minmax(0,1fr)}.hero{width:100%;margin:0}.art-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-grid{grid-template-columns:repeat(3,1fr)}.field-guide-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.sheet{width:min(760px,100%);margin:0 auto;border-radius:28px 28px 0 0}}
 </style>
@@ -339,6 +349,20 @@ CONTROL_HTML = r'''<!DOCTYPE html>
   </form>
   <div class="section"><h2>Daily birds</h2><p class="subtle">Calendar-day list used on the Magic Mirror · midnight to midnight.</p><div class="bird-history-controls"><button id="bird-prev-day" class="btn secondary" type="button">‹</button><input id="bird-date" type="date"><button id="bird-next-day" class="btn secondary" type="button">›</button></div></div>
   <div id="bird-grid" class="bird-grid"><div class="empty">Listening for birds…</div></div>
+  <details class="card form-card visitor-leaderboard" id="almanac">
+    <summary class="lb-title" style="cursor:pointer">Garden almanac</summary>
+    <p class="subtle">BirdNET identifications are provisional. Manual sightings are marked separately. Gaps can affect comparisons.</p>
+    <p id="alm-status" role="status"></p>
+    <button type="button" class="btn secondary" id="alm-refresh">Refresh records</button>
+    <div id="alm-body" hidden>
+      <div class="field"><label for="alm-month">Month</label><input type="month" id="alm-month"></div>
+      <div class="field"><label for="alm-species">Visitor</label><select id="alm-species"></select></div>
+      <p id="alm-stats"></p><div id="alm-grid"></div><p class="subtle" id="alm-day" aria-live="polite"></p>
+      <p id="alm-dawn"></p><p id="alm-away"></p><p id="alm-watch"></p>
+      <details><summary id="alm-year"></summary><div style="overflow:auto;max-height:340px">
+      <table style="width:100%;text-align:left"><thead><tr><th>Species</th><th>First</th><th>Last</th><th>Days</th></tr></thead><tbody id="alm-rows"></tbody></table></div></details>
+    </div>
+  </details>
   <div class="card form-card visitor-leaderboard" id="visitor-leaderboard">
     <h2 class="lb-title">Our most frequent visitors</h2>
     <p class="subtle">Top 10 species ranked by how many different days we heard them.</p>
@@ -362,7 +386,7 @@ CONTROL_HTML = r'''<!DOCTYPE html>
     <div id="bird-catalog-grid" class="field-guide-grid"><div class="empty" style="grid-column:1/-1">Building field-guide library…</div></div>
   </div>
 </section>
-<section id="library" class="panel"><h2>Library</h2><div class="toolbar"><div class="search"><input id="search" type="search" placeholder="Search title or bird species"></div><div class="chips" id="chips"><button class="chip active" data-filter="all">All</button><button class="chip" data-filter="birdcanvas">BirdCanvas</button><button class="chip" data-filter="custom">Custom</button><button class="chip" data-filter="favourites">Favourites</button><button class="chip" data-filter="hidden">Hidden</button></div></div><div class="library-summary"><span id="result-count">0 artworks</span><span id="collection-summary"></span></div><div id="art-grid" class="art-grid"></div></section>
+<section id="library" class="panel"><h2>Library</h2><div class="toolbar"><div class="search"><input id="search" type="search" placeholder="Search title or bird species"></div><div class="chips" id="chips"><button class="chip active" data-filter="all">All</button><button class="chip" data-filter="birdcanvas">BirdCanvas</button><button class="chip" data-filter="special">Special editions</button><button class="chip" data-filter="coast">North East</button><button class="chip" data-filter="custom">Custom</button><button class="chip" data-filter="favourites">Favourites</button><button class="chip" data-filter="hidden">Hidden</button></div></div><div class="library-summary"><span id="result-count">0 artworks</span><span id="collection-summary"></span></div><div id="art-grid" class="art-grid"></div></section>
 
 
 <section id="generation" class="panel">
@@ -624,7 +648,11 @@ function renderHero(s){
 }
 function renderNext(schedules){const future=schedules.filter(x=>new Date(x.starts_at)>new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));$('#next-change').textContent=displayData?.mode==='temporary_override'?`Return to automatic mode ${fmt(displayData.override.ends_at)}`:displayData?.mode==='scheduled'?`Current schedule ends ${fmt(displayData.schedule.ends_at)}`:future.length?`${future[0].artwork.title} · ${fmt(future[0].starts_at)}`:'When the next BirdCanvas artwork is published'}
 function setFilter(filter){currentFilter=filter;qa('.chip').forEach(c=>c.classList.toggle('active',c.dataset.filter===filter));renderLibrary()}
-function filteredArtworks(){const q=$('#search').value.trim().toLowerCase();return libraryData.artworks.filter(a=>{const matchesFilter=currentFilter==='all'?!a.hidden:currentFilter==='favourites'?a.favourite&&!a.hidden:currentFilter==='hidden'?a.hidden:a.collection===currentFilter&&!a.hidden;const hay=[a.title,a.collection,...(a.species||[]),...(a.species_detected||[])].join(' ').toLowerCase();return matchesFilter&&(!q||hay.includes(q))})}
+function series(a){
+  const c=a.creative_brief?.commission;
+  return c?.place?'North East · '+c.place:c?.number?'№ '+String(c.number).padStart(3,'0')+' · '+c.event:'';
+}
+function filteredArtworks(){const q=$('#search').value.trim().toLowerCase();return libraryData.artworks.filter(a=>{const matchesFilter=currentFilter==='all'?!a.hidden:currentFilter==='favourites'?a.favourite&&!a.hidden:currentFilter==='special'?a.generation_frequency==='special'&&!a.hidden:currentFilter==='coast'?!!a.creative_brief?.commission?.place&&!a.hidden:currentFilter==='hidden'?a.hidden:a.collection===currentFilter&&!a.hidden;const hay=[a.title,series(a),a.observation_date,a.collection,...(a.species||[]),...(a.species_detected||[])].join(' ').toLowerCase();return matchesFilter&&(!q||hay.includes(q))})}
 function monthLabel(value){const d=new Date(`${value||''}T12:00:00`);return Number.isNaN(d.getTime())?'Undated':d.toLocaleDateString(undefined,{month:'long',year:'numeric'})}
 function renderJournal(){const box=$('#journal-content'),items=libraryData.artworks.filter(a=>a.collection==='birdcanvas'&&!a.hidden).sort((a,b)=>(b.observation_date||b.created_at).localeCompare(a.observation_date||a.created_at));box.replaceChildren();if(!items.length){box.innerHTML='<div class="empty">No BirdCanvas artwork has been archived yet.</div>';return}let activeMonth='';for(const a of items){const month=monthLabel(a.observation_date||a.created_at.slice(0,10));if(month!==activeMonth){activeMonth=month;const heading=document.createElement('h3');heading.className='journal-month';heading.textContent=month;box.append(heading)}const entry=document.createElement('button');entry.className='journal-entry';const featured=(a.species_used||a.species||[]),heard=(a.species_detected||featured);entry.innerHTML=`<img loading="lazy" decoding="async" src="${escapeHtml(a.thumbnail_url||a.image_url)}" alt=""><div><div class="journal-date">${escapeHtml(a.observation_date||a.created_at.slice(0,10))}</div><h3>${escapeHtml(a.title)}</h3><div class="journal-birds">${heard.length?`${heard.length} heard · ${featured.length} featured${a.observation_ended_at?` · ${a.detections_total} detections`:''}${featured.length?` · ${escapeHtml(featured.slice(0,4).join(', '))}${featured.length>4?'…':''}`:''}`:a.observation_fallback?`Previous observations · ${featured.length} featured`:'No species recorded'}</div></div>`;entry.onclick=()=>openDetail(a);box.append(entry)}}
 function birdClock(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
@@ -812,7 +840,7 @@ async function refreshBirdCatalogue(){
   }
 }
 
-function renderLibrary(){const items=filteredArtworks(),grid=$('#art-grid');grid.replaceChildren();$('#result-count').textContent=`${items.length} artwork${items.length===1?'':'s'}`;const bc=libraryData.artworks.filter(a=>a.collection==='birdcanvas').length,cu=libraryData.artworks.filter(a=>a.collection==='custom').length;$('#collection-summary').textContent=`${bc} BirdCanvas · ${cu} custom`;if(!items.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">No artwork matches this view.</div>';return}for(const a of items){const tile=document.createElement('button');tile.className='art-tile';tile.innerHTML=`<img loading="lazy" decoding="async" src="${escapeHtml(a.thumbnail_url||a.image_url)}" alt=""><div class="tile-body"><div class="tile-title">${a.favourite?'<span class="fav">★</span> ':''}${escapeHtml(a.title)}</div><div class="tile-meta">${a.collection==='birdcanvas'?(a.observation_date||'BirdCanvas'):'Custom'}</div></div>`;tile.onclick=()=>openDetail(a);grid.append(tile)}}
+function renderLibrary(){const items=filteredArtworks(),grid=$('#art-grid');grid.replaceChildren();$('#result-count').textContent=`${items.length} artwork${items.length===1?'':'s'}`;const bc=libraryData.artworks.filter(a=>a.collection==='birdcanvas').length,cu=libraryData.artworks.filter(a=>a.collection==='custom').length;$('#collection-summary').textContent=`${bc} BirdCanvas · ${cu} custom`;if(!items.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">No artwork matches this view.</div>';return}for(const a of items){const tile=document.createElement('button');tile.className='art-tile';tile.innerHTML=`<img loading="lazy" decoding="async" src="${escapeHtml(a.thumbnail_url||a.image_url)}" alt=""><div class="tile-body"><div class="tile-title">${a.favourite?'<span class="fav">★</span> ':''}${escapeHtml(a.title)}</div><div class="tile-meta">${series(a)?escapeHtml(series(a))+'<br>':''}${a.collection==='birdcanvas'?(a.observation_date||'BirdCanvas'):'Custom'}</div></div>`;tile.onclick=()=>openDetail(a);grid.append(tile)}}
 function cardNote(a){
   const lines=[a.title];
   if(a.collection==='birdcanvas'){
@@ -846,7 +874,7 @@ function openDetail(a){
   $('#detail-img').src=controlImageUrl(a);
   $('#detail-title').textContent=a.title;
   const detailDate=a.observation_started_at?`${formatDate(a.observation_started_at)}–${formatDate(a.observation_ended_at)} · ${a.detections_total} detections${a.sightings_total?` · ${a.sightings_total} manual sighting${a.sightings_total===1?'':'s'}`:''}`:a.observation_date?formatDate(a.observation_date):fmt(a.created_at);
-  $('#detail-meta').textContent=detailDate;
+   $('#detail-meta').textContent=[series(a),detailDate].filter(Boolean).join(' · ');
   const exhibition=a.exhibition||{};
   const brief=a.creative_brief||{};
   const plaqueCollection=exhibition.collection||a.creative_collection||brief.collection||'';
@@ -1175,6 +1203,7 @@ async function refreshGeneration(){
       s.birdnet_status==='ok'?`${s.species_detected} species · ${s.detections_total} detections`: `BirdNET unavailable: ${s.birdnet_error}`,
       s.pending_delivery?`${s.pending_delivery} artwork(s) awaiting Frame delivery`:'Frame delivery queue clear'];
     if(s.last_result)lines.push(s.last_result);
+    if(s.special_status)lines.push(s.special_status);
     if(s.last_error)lines.push(`Last generation error: ${s.last_error}`);
     $('#generation-status').textContent=lines.join(' · ');
   }catch(e){

@@ -142,6 +142,11 @@ def publish_artwork(
 
     _write_json(archive_folder / "manifest.json", manifest)
 
+    if generation_frequency == "special":
+        from gallery_library import build_library
+        build_library()
+        return manifest
+
     CURRENT_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copy2(presented_path, CURRENT_DIR / "artwork.png")
     shutil.copy2(original_path, CURRENT_DIR / "original.png")

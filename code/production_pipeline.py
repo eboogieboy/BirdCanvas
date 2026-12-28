@@ -19,6 +19,7 @@ from generation_settings import load_settings, next_boundary, scheduled_boundary
 from manual_sightings import sightings_between
 from gallery_library import artwork_image_path
 from paths import DATA_DIR
+from editions import coastal_scene, occasion, gallery_title
 
 LOCAL = ZoneInfo("Europe/London")
 STATE_FILE = DATA_DIR / "generation_state.json"
@@ -70,6 +71,7 @@ def status(now=None, include_birds=True):
     start = last_end or scheduled_boundary(due - timedelta(seconds=1), frequency)
     next_at = due if not last_end or due > last_end else next_boundary(now, frequency)
     result = {"settings": settings, "collecting_since": _iso(start), "next_generation": _iso(next_at), "pending_delivery": sum(not d.get('delivered_at') for d in state.get('deliveries', [])), "last_completed": state.get('last_end'), "last_error": state.get('last_error'), "last_result": state.get('last_result'), "last_delivery": state.get('last_delivery')}
+    result["special_status"] = state.get("special_status")
     if include_birds:
         try:
             bird_data = detections(start, now)
@@ -335,7 +337,7 @@ def _previous_observations(cutoff, excluded_terms):
             continue
         if not isinstance(source, dict) or source.get("collection") != "birdcanvas":
             continue
-        if source.get("observation_fallback") or source.get("generation_frequency") == "style_test":
+        if source.get("observation_fallback") or source.get("generation_frequency") in ("style_test", "special"):
             continue
         heard = source.get("species_detected") or []
         seen = source.get("species_sighted") or []
@@ -370,6 +372,64 @@ def _previous_observations(cutoff, excluded_terms):
     return best
 
 
+def _queue_special(state, manifest, start, end):
+    if state.get("special_queue") or manifest.get("observation_fallback"):
+        return
+    seen = manifest.get("species_sighted") or []
+    past, this_year = set(), set()
+    if seen:
+        for path in ARCHIVE_DIR.glob("*/manifest.json"):
+            try:
+                old = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if (not isinstance(old, dict) or old.get("collection") != "birdcanvas"
+                    or old.get("id") == manifest.get("id") or old.get("observation_fallback")
+                    or old.get("generation_frequency") in ("special", "style_test")):
+                continue
+            names = old.get("species_observed") or old.get("species_detected") or []
+            past.update(n for n in names if isinstance(n, str))
+            if str(old.get("observation_date", "")).startswith(str(end.year)):
+                this_year.update(n.casefold() for n in names if isinstance(n, str))
+    eligible = manifest.get("species_eligible") or []
+    event = occasion(state, start.date(), end.date(), eligible, seen, past, this_year)
+    if event and eligible:
+        state["special_queue"] = {"source": manifest["id"], "event": event[0], "focus": event[1]}
+
+
+def _publish_special(state, settings, now):
+    job = state.pop("special_queue")
+    state["special_attempt"] = now.date().isoformat()
+    # Claim before spending credit. A failed commission never loops on the timer.
+    save_state(state)
+    try:
+        source = json.loads((ARCHIVE_DIR / job["source"] / "manifest.json").read_text(encoding="utf-8"))
+        used = filter_birds(source["species_eligible"], settings["excluded_birds"])
+        if not used or (job["focus"] and job["focus"] not in used):
+            raise ValueError("No longer eligible under current exclusions")
+        number = state.get("special_count", 0) + 1
+        commission = {"number": number, "event": job["event"], "source": job["source"],
+                      "direction": f"Commemorate {job['event']} as a collector's print. "
+                      "Use a striking rhythm of repeated motifs and an unexpected palette. No lettering or numerals."}
+        result = compose(source="birdnet_go", birds=used, edition="special",
+                         observation_window=source["observation_window"], excluded_terms=settings["excluded_birds"],
+                         priority_birds=[job["focus"]] if job["focus"] else [], commission=commission)
+        featured = result["birds"]
+        title = result["brief"].get("artwork_title") or job["event"]
+        fields = {k: source[k] for k in ("observation_date", "observation_window", "observation_started_at",
+                  "observation_ended_at", "detections_total", "species_detected", "species_sighted",
+                  "species_observed", "sightings_total")}
+        publish_artwork(source_image=Path(result["output"]), birds=featured, brief=result["brief"],
+                        edition=f"special-{number:03d}", title=title, generation=result.get("generation"),
+                        generation_frequency="special", species_eligible=used, species_used=featured,
+                        species_excluded=[s for s in source["species_observed"] if s not in used], **fields)
+        state["special_count"] = number
+        state["special_status"] = f"Published № {number:03d} · {job['event']}"
+    except Exception as error:
+        state["special_status"] = f"Special edition skipped: {error}"
+    save_state(state)
+
+
 def run(manual=False, now=None):
     with exclusive():
         now = now or _now()
@@ -380,6 +440,8 @@ def run(manual=False, now=None):
         due = scheduled_boundary(now, frequency)
         last_end = datetime.fromisoformat(state['last_end']) if state.get('last_end') else None
         if not manual and last_end and due <= last_end:
+            if state.get("special_queue"):
+                _publish_special(state, settings, now)
             return {"status": "not_due", "next_generation": _iso(next_boundary(now, frequency))}
         end = now if manual else due
         if last_end and end <= last_end:
@@ -421,19 +483,21 @@ def run(manual=False, now=None):
                     state["last_result"] = f"No eligible birds in collection ending {_iso(end)}"
                     save_state(state)
                     return {"status": "no_birds", "window_start": _iso(start), "window_end": _iso(end)}
+                commission = {} if manual or observation_fallback else coastal_scene(state, end.date())
                 result = compose(source='birdnet_go', birds=used, edition=frequency,
                                  observation_window=observation_window,
                                  excluded_terms=settings['excluded_birds'],
-                                 priority_birds=priority)
+                                 priority_birds=priority, commission=commission)
                 if not result:
                     raise RuntimeError("Artwork generation returned no image")
                 featured = list(result.get('birds') or used)
+                title = gallery_title({"id": artwork_id, "title": f"Garden Birds — {end:%d %b %Y}",
+                                       "species": featured, "creative_brief": result["brief"],
+                                       "observation_fallback": observation_fallback})
                 manifest = publish_artwork(
                     source_image=Path(result['output']), observation_date=end.date().isoformat(),
                     birds=featured, brief=result['brief'], edition=edition,
-                    title=(f"Garden Birds — {end:%-d %b %Y} (previous observations)"
-                           if observation_fallback else
-                           f"Garden Birds — {start:%-d %b}–{end:%-d %b %Y}"),
+                    title=title,
                     observation_window=observation_window,
                     observation_fallback=observation_fallback,
                     generation=result.get('generation'),
@@ -452,6 +516,14 @@ def run(manual=False, now=None):
                 raise
         if not any(d['id'] == artwork_id for d in state.get('deliveries', [])):
             state.setdefault('deliveries', []).append({"id": artwork_id})
+        if not manual:
+            if (manifest.get("creative_brief") or {}).get("commission", {}).get("place"):
+                state["coast_date"] = end.date().isoformat()
+                state["coast_count"] = state.get("coast_count", 0) + 1
+            try:
+                _queue_special(state, manifest, start, end)
+            except (KeyError, TypeError, ValueError, OSError) as error:
+                state["special_status"] = f"Unable to queue special edition: {error}"
         state['last_end'] = _iso(end)
         state['last_error'] = None
         state['last_result'] = f"Published {artwork_id}"

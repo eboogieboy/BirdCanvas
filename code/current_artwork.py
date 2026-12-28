@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from editions import gallery_title
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -82,7 +83,7 @@ def current_manifest_artwork() -> dict[str, Any] | None:
 
     return {
         "id": manifest.get("id", "current-birdcanvas"),
-        "title": manifest.get("title", "BirdCanvas"),
+        "title": gallery_title(manifest) or "BirdCanvas",
         "collection": "birdcanvas",
         "provider": "birdcanvas",
         "image_url": f"/current/{image_name}",
@@ -109,7 +110,7 @@ def archived_birdcanvas_artworks() -> list[dict[str, Any]]:
             continue
         collection = str(item.get("collection", "")).lower()
         provider = str(item.get("provider", "")).lower()
-        if collection != "birdcanvas" and provider != "birdcanvas":
+        if item.get("generation_frequency") == "special" or (collection != "birdcanvas" and provider != "birdcanvas"):
             continue
         if not item.get("image_url"):
             continue
