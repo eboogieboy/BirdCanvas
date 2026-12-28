@@ -19,6 +19,14 @@ class Editions(unittest.TestCase):
         self.assertEqual(gallery_title(dict(m, collection="custom")), m["title"])
         self.assertEqual(gallery_title(dict(m, title="My own title")), "My own title")
 
+    def test_titles_respect_names_already_in_use(self):
+        from editions import distinct_title
+        taken = {"blue shadows"}
+        for _ in range(12):
+            result = distinct_title("Blue Shadows", ["Robin"], taken)
+            self.assertNotIn(result.casefold(), taken)
+            taken.add(result.casefold())
+
     def test_rotation(self):
         state = dict(coast_count=1, coast_date="2026-12-29")
         self.assertFalse(coastal_scene(state, date(2027,1,11)))

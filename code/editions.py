@@ -75,3 +75,18 @@ def occasion(state, start, end, eligible, seen, past, this_year=()):
     if known and new:
         return "First Encounter", new[0]
     return None
+
+
+def distinct_title(title, species, taken):
+    """Keep supplied names intact and vary only generated collisions."""
+    if title.casefold() not in taken:
+        return title
+    bird = str(next(iter(species or []), "Wings")).removeprefix("Eurasian ")
+    for option in (f"{bird} in Passing", f"A Study in Flight · {bird}",
+                   f"Where the {bird} Pauses", f"{title} · {bird}"):
+        if option.casefold() not in taken:
+            return option
+    number = 2
+    while f"{title} · {number}".casefold() in taken:
+        number += 1
+    return f"{title} · {number}"

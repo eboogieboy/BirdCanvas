@@ -4,7 +4,7 @@ import json
 import shutil
 from datetime import datetime
 from pathlib import Path
-from editions import gallery_title
+from editions import gallery_title, distinct_title
 from urllib.parse import quote
 from typing import Any
 from paths import OUTPUT_DIR
@@ -242,8 +242,15 @@ def _normalise_manifest(manifest: dict[str, Any], folder_name: str) -> dict[str,
     }
 
 
+def new_artwork_title(title, species):
+    library = _read_json(LIBRARY_FILE) or {}
+    taken = {str(a.get("title", "")).casefold() for a in library.get("artworks", []) if isinstance(a, dict)}
+    return distinct_title(title, species, taken)
+
+
 def build_library() -> dict[str, Any]:
     artworks: list[dict[str, Any]] = []
+    generated = set()
     if ARCHIVE_DIR.exists():
         for manifest_path in ARCHIVE_DIR.glob("*/manifest.json"):
             manifest = _read_json(manifest_path)
@@ -252,8 +259,16 @@ def build_library() -> dict[str, Any]:
             normalised = _normalise_manifest(manifest, manifest_path.parent.name)
             if normalised:
                 artworks.append(normalised)
+                if normalised["title"] != manifest.get("title") and normalised["collection"] == "birdcanvas":
+                    generated.add(normalised["id"])
 
     artworks.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+
+    taken = {a["title"].casefold() for a in artworks if a["id"] not in generated}
+    for item in sorted(artworks, key=lambda a: (a["created_at"], a["id"])):
+        if item["id"] in generated:
+            item["title"] = distinct_title(item["title"], item["species"], taken)
+            taken.add(item["title"].casefold())
 
     collections: dict[str, dict[str, Any]] = {}
     for artwork in artworks:
@@ -318,8 +333,8 @@ def update_artwork_metadata(
 
     manifest["updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    build_library()
-    normalised = _normalise_manifest(manifest, manifest_path.parent.name)
+    library = build_library()
+    normalised = next((a for a in library["artworks"] if a["id"] == artwork_id), None)
     if normalised is None:
         raise ValueError("The updated artwork is invalid.")
     return normalised

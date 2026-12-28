@@ -1,3 +1,7 @@
+## 0.26.1 — Distinct gallery titles
+
+- Resolve repeated generated titles while preserving manually named works.
+
 ## 0.26.0 — Garden almanac and collections
 
 - Library and Home give dated default titles a local name without rewriting archives. The creative director supplies a title and caption for new pictures. Renames take priority.
