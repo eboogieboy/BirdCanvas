@@ -510,6 +510,8 @@ Return ONLY valid JSON in exactly this structure:
   "selected_index":1,
   "selection_reason":"",
   "brief":{{
+    "artwork_title":"Original poetic gallery title of 2 to 6 words drawn from this composition. No date or generic Garden Birds label.",
+    "gallery_caption":"Two concise British English sentences on how the medium, composition and birds interact. No invented sightings or text on the canvas.",
     "collection":"",
     "style":"",
     "style_guidance":"",

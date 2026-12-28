@@ -37,6 +37,7 @@ from generation_settings import load_settings, save_settings
 from production_pipeline import status as generation_status, send_artwork_to_frame
 from bird_sessions import current_session, day_session
 from manual_sightings import add_sighting, delete_sighting
+from almanac import almanac
 from visitor_leaderboard import leaderboard, species_history
 from bird_catalog import catalogue, record_birds
 from bird_images import (
@@ -145,6 +146,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
             except OSError as error:
                 self.send_json({"error": str(error)}, HTTPStatus.BAD_GATEWAY)
+            return
+        if route == "/api/birds/almanac":
+            self.send_json(almanac())
             return
         if route == "/api/birds/leaderboard":
             period = (parse_qs(parsed.query).get("period") or ["30"])[0]

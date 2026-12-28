@@ -95,11 +95,13 @@ def _cached_day(day: date, now: datetime, minimum: float):
 
 def _calculate_day(day: date, minimum: float, now: datetime) -> dict:
     grouped = {}
+    morning = None
     for record in birdnet_go._daily_rows(day):
         if birdnet_go._filter_reason(record, minimum) is not None:
             continue
         try:
-            if birdnet_go._timestamp(record).date() != day:
+            moment = birdnet_go._timestamp(record)
+            if moment.date() != day:
                 continue
         except (ValueError, KeyError, TypeError):
             continue
@@ -112,8 +114,12 @@ def _calculate_day(day: date, minimum: float, now: datetime) -> dict:
         if key not in grouped:
             grouped[key] = {"name": name, "scientific_name": scientific, "detections": 0}
         grouped[key]["detections"] += 1
+        if 3 <= moment.hour < 10:
+            clock = moment.strftime("%H:%M")
+            morning = min(clock, morning or clock)
     return {
         "version": CACHE_VERSION,
+        "morning": morning,
         "date": day.isoformat(),
         "minimum_confidence": minimum,
         "checked_at": now.isoformat(timespec="seconds"),

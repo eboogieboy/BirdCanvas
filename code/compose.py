@@ -1585,7 +1585,7 @@ def _prefer_manual_sighting(selected, eligible, priority):
     return selected[:-1] + [choices[0]]
 
 
-def compose(source="today", birds=None, edition="daily", observation_window="", excluded_terms=None, style_override=None, priority_birds=None):
+def compose(source="today", birds=None, edition="daily", observation_window="", excluded_terms=None, style_override=None, priority_birds=None, commission=None):
 
     generation_ai.reset_usage()
 
@@ -1629,6 +1629,9 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
         "animation", "illustration_print", "atmospheric", "monochrome",
     })
     visual_plan = scene_contract(scene)
+    if commission:
+        scene = dict(scene, prop=None, setting=commission["direction"])
+        visual_plan = f"COMPOSITION: {scene['composition']}. " + commission["direction"]
     print("Artistic tradition:", art_style["name"], "— family:", art_style["family"])
     print("Creating consolidated creative direction...")
     direction = generation_ai.create_art_direction(
@@ -1707,6 +1710,8 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     brief["art_style"] = art_style["name"]
     brief["art_family"] = art_style["family"]
     brief["scene_rotation"] = scene
+    if commission:
+        brief["commission"] = commission
 
     def remember_artwork(critique):
         save_creative_history(

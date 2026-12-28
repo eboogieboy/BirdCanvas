@@ -4,6 +4,7 @@ import json
 import shutil
 from datetime import datetime
 from pathlib import Path
+from editions import gallery_title
 from urllib.parse import quote
 from typing import Any
 from paths import OUTPUT_DIR
@@ -153,7 +154,10 @@ def _exhibition_story(manifest: dict[str, Any], creative_brief: dict[str, Any], 
         )
 
     atmosphere = f" Its atmosphere is {mood.rstrip('.').lower()}." if mood else ""
-    narrative = opening + atmosphere
+    caption = creative_brief.get("gallery_caption")
+    medium = creative_brief.get("art_style") or manifest.get("style")
+    narrative = opening + (" " + str(caption) if caption else atmosphere + (
+        f" The chosen medium is {medium}." if medium else ""))
 
     return {
         "narrative": narrative,
@@ -199,7 +203,7 @@ def _normalise_manifest(manifest: dict[str, Any], folder_name: str) -> dict[str,
     return {
         "id": artwork_id,
         "collection": str(manifest.get("collection", "birdcanvas")),
-        "title": str(manifest.get("title", artwork_id)),
+        "title": gallery_title(manifest),
         "observation_date": str(manifest.get("observation_date", "")),
         "observation_started_at": str(manifest.get("observation_started_at", "")),
         "observation_ended_at": str(manifest.get("observation_ended_at", "")),
@@ -304,6 +308,7 @@ def update_artwork_metadata(
         if not cleaned:
             raise ValueError("Title cannot be empty.")
         manifest["title"] = cleaned[:120]
+        manifest["title_edited"] = True
     if favourite is not None:
         manifest["favourite"] = bool(favourite)
     if hidden is not None:
