@@ -17,7 +17,7 @@ from display import build_display_page
 from frame_upload import frame_enabled, upload_to_frame, _run_samsungtv
 from generation_settings import load_settings, next_boundary, scheduled_boundary
 from manual_sightings import sightings_between
-from gallery_library import artwork_image_path
+from gallery_library import artwork_image_path, new_artwork_title
 from paths import DATA_DIR
 from editions import coastal_scene, occasion, gallery_title
 
@@ -420,7 +420,7 @@ def _publish_special(state, settings, now):
                   "observation_ended_at", "detections_total", "species_detected", "species_sighted",
                   "species_observed", "sightings_total")}
         publish_artwork(source_image=Path(result["output"]), birds=featured, brief=result["brief"],
-                        edition=f"special-{number:03d}", title=title, generation=result.get("generation"),
+                        edition=f"special-{number:03d}", title=new_artwork_title(title, featured), generation=result.get("generation"),
                         generation_frequency="special", species_eligible=used, species_used=featured,
                         species_excluded=[s for s in source["species_observed"] if s not in used], **fields)
         state["special_count"] = number
@@ -497,7 +497,7 @@ def run(manual=False, now=None):
                 manifest = publish_artwork(
                     source_image=Path(result['output']), observation_date=end.date().isoformat(),
                     birds=featured, brief=result['brief'], edition=edition,
-                    title=title,
+                    title=title if observation_fallback else new_artwork_title(title, featured),
                     observation_window=observation_window,
                     observation_fallback=observation_fallback,
                     generation=result.get('generation'),
