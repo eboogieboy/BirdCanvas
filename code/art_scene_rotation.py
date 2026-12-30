@@ -11,14 +11,25 @@ COMPOSITIONS = (
     "Alternating near and far planes with an off-centre focal point",
 )
 SETTINGS = (
+    "steam drifting through the iron ribs of a railway station at dawn",
     "bare twigs and translucent sky",
+    "a half-finished jigsaw on a windowsill, birds investigating the missing piece",
     "hedgerow and seed heads",
+    "a ferry deck where a gust lifts a paper napkin into the birds’ flight path",
     "wet grass and rain reflections",
+    "a night-time arcade reflected in the puddles beneath a shuttered pier",
     "leaf litter and dappled shadow",
+    "the view from inside a clock tower as the mechanism begins to turn",
     "open sky and moving air",
+    "a sunlit bakery before opening, tiny tracks crossing spilled flour",
     "moss and rough natural stone",
+    "a city skyline seen upside down in a polished trumpet bell",
     "grasses and a quiet water edge",
+    "a theatre seen from the rafters just as the house lights dim",
     "layered foliage and muted light",
+    "an abandoned greenhouse where climbing vines have taken over the tools",
+    "dunes rippling like an ocean beneath a thin crescent moon",
+    "a market closing in a downpour, striped awnings folding one by one",
 )
 PROPS = {
     "cold frame": ("cold frame", "cold-frame", "glazed garden box"),
@@ -84,7 +95,7 @@ def scene_contract(scene):
     if scene["prop"]:
         contract += f"If it suits the scene, the only distinct man-made prop permitted is a {scene['prop']}. "
     else:
-        contract += "No man-made prop or garden structure. "
+        contract += "Allow purposeful man-made objects, interiors and architecture that serve the idea. "
     if scene["blocked_props"]:
         contract += "Do not depict recently featured props, even in the background: " + ", ".join(scene["blocked_props"]) + "."
     return contract

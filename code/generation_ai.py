@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from paths import DATA_DIR
+from art_style_rotation import FEATURE_RULES
 
 def _resolve_creative_model(configured: str | None) -> str:
     """Upgrade the former Pi .env default without modifying local settings."""
@@ -388,7 +389,7 @@ def create_art_direction(
             "architecture and murky-sky looks of previous editions."
         ),
     }
-    family_contract = family_contracts.get(family, family_contracts["atmospheric"])
+    family_contract = FEATURE_RULES.get(family) or family_contracts.get(family, family_contracts["atmospheric"])
     art_cues = [
         {"species": item["species"], "art_cue": item["art_cue"]}
         for item in bird_plan
