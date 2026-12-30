@@ -1,3 +1,5 @@
+from html import escape
+from art_style_rotation import FEATURES
 from ipaddress import IPv4Address
 from pathlib import Path
 import subprocess
@@ -25,7 +27,13 @@ def build_display_page() -> None:
     control_dir = OUTPUT_DIR / "control"
     control_dir.mkdir(parents=True, exist_ok=True)
     release = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
-    html = CONTROL_HTML.replace("__BIRDCANVAS_VERSION__", release)
+    options = "".join(
+        f'<optgroup label="{escape(group)}">' +
+        "".join(f'<option value="{escape(name)}">{escape(name)}</option>' for name, _ in entries) +
+        "</optgroup>" for group, entries in FEATURES.items()
+    )
+    html = CONTROL_HTML.replace("__FEATURE_OPTIONS__", options)
+    html = html.replace("__BIRDCANVAS_VERSION__", release)
     html = html.replace("__BIRDNET_TAILSCALE_HOST__", birdnet_tailscale_host())
     html = html.replace("</body>", "<script>" + Path(__file__).with_name("almanac.js").read_text(encoding="utf-8") + "</script></body>")
     (control_dir / "index.html").write_text(html, encoding="utf-8")
@@ -402,6 +410,7 @@ CONTROL_HTML = r'''<!DOCTYPE html>
     <div class="field section">
       <label for="generation-test-style">Creative style test</label>
       <select id="generation-test-style">
+        __FEATURE_OPTIONS__
         <optgroup label="Animation">
           <option value="Playful cartoon">Playful cartoon</option>
           <option value="Cel-shaded anime">Cel-shaded anime</option>

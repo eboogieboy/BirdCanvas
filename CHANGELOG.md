@@ -1,3 +1,8 @@
+## 0.27.0 — Birds off duty
+
+- Every third ordinary generation, starting with the second, rotates through bird stories, artist studies and wordless film spoofs. Pick any of the 15 ideas from Creative style test.
+- Broaden everyday settings to include interiors, streets and everyday objects. Keep the existing style deck, local commissions and generation schedule.
+
 ## 0.26.1 — Distinct gallery titles
 
 - Resolve repeated generated titles while preserving manually named works.

@@ -108,10 +108,59 @@ STYLE_NEIGHBOURS = {
 }
 
 
+# Separate from the shuffled media deck so a feature never consumes a daily style.
+FEATURES = {
+    "Birds off duty": [
+        ("The book club", "A quiet library lit by a brass reading lamp. A bird studies an upside-down book with grave concentration, one claw keeping the page. Use an inverted tree illustration instead of print."),
+        ("Card night", "A green baize card table. A bird peeks at the reflection of a rival's cards in a silver teapot. Use spots and suits without letters. For a lone bird, show an extravagant game of patience."),
+        ("The art critic", "In a hushed white gallery a bird leans in to inspect a tiny framed painting of a particularly fine worm. Let the vast empty wall sell the joke."),
+        ("The great biscuit heist", "In a moonlit kitchen, a bird pulls a biscuit twice its size out of a tipped tin. A trail of crumbs betrays the getaway."),
+        ("The night shift", "A bird has fallen asleep at the controls of a vast recording studio. One foot nudges the only glowing fader."),
+        ("Wash day", "A bird watches a single red sock tumble in a circular laundrette window as intently as a spectator at a tennis final."),
+    ],
+    "In the style of": [
+        ("Vincent van Gogh", "In the style of Vincent van Gogh. Thick directional oil strokes and vibrating complementary colours carry the rush of wind through sheets on a rooftop washing line as birds brace against it."),
+        ("Katsushika Hokusai", "In the style of Katsushika Hokusai. Crisp carved lines, indigo gradients and daring diagonals. Seen from below, birds skim past a giant paper parasol opening in a shower."),
+        ("Edward Hopper", "In the style of Edward Hopper. Hard rectangles of light and a spare oil palette. An empty cinema after the last show, birds gathering popcorn in the projector beam."),
+        ("Henri Matisse", "In the style of Henri Matisse. Cut gouache paper, saturated colour and lively negative space. Birds weave through a still life of lemons and a curling tablecloth."),
+        ("Claude Monet", "In the style of Claude Monet. Broken touches of luminous paint. A canal lock opens and the birds' reflected colours unravel in the current."),
+        ("Gustav Klimt", "In the style of Gustav Klimt. Gilded tesserae, spirals and jewel colours. Birds tug a loose thread from a sumptuous theatre curtain."),
+    ],
+    "Film poster spoofs": [
+        ("Beaks", "A Jaws poster spoof. From below the surface of a teacup, a tiny floating biscuit faces a huge curious bird beak descending from above. Reverse the familiar threat."),
+        ("The Great Eggscape", "A Great Escape poster spoof. A bird makes a daring leap over a picket fence on a wind-up toy motorcycle, scattering feathers behind it."),
+        ("Mission Impeckable", "A Mission Impossible poster spoof. A bird dangling from a single strand of wool reaches for the last crumb between beams of red light in a pantry."),
+    ],
+}
+FEATURE_RULES = {
+    "Birds off duty": "An elegant narrative illustration with deadpan humour. Show the action mid-gesture. Use beaks, wings and feet, never human hands.",
+    "In the style of": "Create an original composition in the named artist's medium and visual language throughout. No copied painting or signature.",
+    "Film poster spoofs": "A wordless, full-bleed vintage cinema poster with dramatic scale and bold printed shapes. Make the visual joke clear without titles, actors, credits or logos.",
+}
+FEATURE_LOOKUP = {
+    name: dict(name=name, family=group, guidance=idea)
+    for group, entries in FEATURES.items() for name, idea in entries
+}
+
+
+def feature_at(step):
+    """Every third regular picture is a feature. Cycle each group independently."""
+    if step % 3 != 1:
+        return None
+    groups = ("Birds off duty", "In the style of", "Birds off duty",
+              "Film poster spoofs", "In the style of")
+    cycle, index = divmod(step // 3, len(groups))
+    group = groups[index]
+    turn = cycle * groups.count(group) + groups[:index].count(group)
+    entries = FEATURES[group]
+    return get_style(entries[turn % len(entries)][0])
+
+
 def get_style(name: str) -> dict[str, str]:
     """Return a validated active style; removed Storybook cannot be selected."""
     try:
-        return dict(STYLE_LOOKUP[str(name).strip()])
+        key = str(name).strip()
+        return dict(FEATURE_LOOKUP[key] if key in FEATURE_LOOKUP else STYLE_LOOKUP[key])
     except KeyError as error:
         raise ValueError(f"Unsupported artistic style: {name}") from error
 

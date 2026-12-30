@@ -5,10 +5,22 @@ import unittest
 from unittest.mock import patch
 
 import compose
+from art_style_rotation import FEATURE_LOOKUP, feature_at, choose_style
 from art_scene_rotation import choose_scene, scene_contract
 
 
 class SceneRotationTests(unittest.TestCase):
+    def test_feature_frequency_variety_and_manual_selection(self):
+        features = [feature_at(step) for step in range(45)]
+        self.assertEqual([i for i, item in enumerate(features) if item], list(range(1, 45, 3)))
+        self.assertEqual({item["name"] for item in features if item}, set(FEATURE_LOOKUP))
+        for name, item in FEATURE_LOOKUP.items():
+            self.assertEqual(choose_style([], preferred_style=name), item)
+
+    def test_feature_preserves_the_pending_deck(self):
+        daily = {"art_style": "Pop art", "style_deck": ["Watercolour", "Linocut"]}
+        self.assertEqual(choose_style([daily, {"art_style": "Card night"}]), choose_style([daily]))
+
     def test_compositions_and_settings_move_independently(self):
         history = []
         pairs = set()
@@ -36,7 +48,7 @@ class SceneRotationTests(unittest.TestCase):
     def test_recent_cold_frame_is_explicitly_excluded(self):
         scene = choose_scene([], today=date(2026, 12, 19), allow_prop=False)
         self.assertIn("cold frame", scene["blocked_props"])
-        self.assertIn("No man-made prop", scene_contract(scene))
+        self.assertIn("Allow purposeful man-made objects", scene_contract(scene))
         self.assertIn("cold frame", scene_contract(scene))
 
     def test_compose_passes_scene_to_both_models_and_saves_deck_on_review_error(self):
@@ -56,6 +68,14 @@ class SceneRotationTests(unittest.TestCase):
         ):
             result = compose.compose(birds=["Robin", "Blackbird"], excluded_terms=[])
             row = compose.load_creative_history()[0]
+            compose.compose(birds=["Robin"], excluded_terms=[], edition="style_test",
+                            style_override="Card night")
+            self.assertIn("teapot", image.call_args.args[0])
+            self.assertNotIn("scene_rotation", compose.load_creative_history()[-1])
+            compose.compose(birds=["Robin"], excluded_terms=[])
+            self.assertIn("upside-down book", plan.call_args.kwargs["visual_plan"])
+            self.assertIn("upside-down book", image.call_args.args[0])
+            self.assertEqual(compose.load_creative_history()[-1]["scene_rotation"]["variety_step"], 1)
         self.assertEqual(result["birds"], ["Robin", "Blackbird"])
         self.assertIn(plan.call_args.kwargs["visual_plan"], image.call_args.args[0])
         self.assertTrue(row["style_deck"])

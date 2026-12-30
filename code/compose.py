@@ -10,7 +10,7 @@ from storage import get_birds, get_yesterday_birds
 from generation_settings import excluded_birds
 from paths import OUTPUT_DIR, DATA_DIR
 import generation_ai
-from art_style_rotation import choose_style
+from art_style_rotation import FEATURE_RULES, choose_style, feature_at
 from art_scene_rotation import choose_scene, scene_contract
 OUTPUT = OUTPUT_DIR / "final_scene.png"
 CANDIDATE_DIR = OUTPUT_DIR / "candidates"
@@ -1621,14 +1621,28 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     print("Loading Bird Recognition Guide...")
     bird_plan = generation_ai.create_bird_plan(birds)
 
-    subject_balance = select_subject_balance()
+    step = next((row["scene_rotation"]["variety_step"] + 1 for row in reversed(history)
+                 if isinstance(row.get("scene_rotation"), dict)
+                 and "variety_step" in row["scene_rotation"] and row.get("edition") != "style_test"), 0)
+    regular = not (commission or style_override or edition in ("style_test", "special"))
+    art_style = (feature_at(step) if regular else None) or choose_style(history, preferred_style=style_override)
+    feature = art_style["family"] in FEATURE_RULES
+    subject_balance = "shared" if feature else select_subject_balance()
     print("Subject balance:", subject_balance)
-
-    art_style = choose_style(history, preferred_style=style_override)
     scene = choose_scene(history, today=date.today(), allow_prop=art_style["family"] in {
         "animation", "illustration_print", "atmospheric", "monochrome",
     })
-    visual_plan = scene_contract(scene)
+    if regular:
+        scene["variety_step"] = step
+    if feature:
+        scene.update(composition="Story-led portrait", setting=art_style["guidance"], prop=None)
+        visual_plan = (
+            "Build the scene around this action: " + scene["setting"] +
+            " Adapt the roles to the selected species and count. Include only those birds. "
+            "Keep the action and essential objects inside the central 80% width."
+        )
+    else:
+        visual_plan = scene_contract(scene)
     if commission:
         scene = dict(scene, prop=None, setting=commission["direction"])
         visual_plan = f"COMPOSITION: {scene['composition']}. " + commission["direction"]
@@ -1655,7 +1669,7 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     # Reinforce distinctive media in the actual image-model call, not just
     # the Creative Director planning step.
     family = art_style["family"]
-    image_family_contract = {
+    image_family_contract = FEATURE_RULES.get(family) or {
         "animation": (
             "FINAL VISUAL RULE: A genuinely hand-drawn cartoon or cel-shaded anime "
             "still as selected, with expressive bird poses and clearly drawn shapes "
