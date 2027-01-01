@@ -1,3 +1,4 @@
+from collections import Counter, defaultdict
 from datetime import date
 import tempfile
 from pathlib import Path
@@ -5,17 +6,42 @@ import unittest
 from unittest.mock import patch
 
 import compose
-from art_style_rotation import FEATURE_LOOKUP, feature_at, choose_style
+from art_style_rotation import FEATURE_LOOKUP, WILDCARD, feature_at, choose_style, get_style, slot_at
 from art_scene_rotation import choose_scene, scene_contract
 
 
 class SceneRotationTests(unittest.TestCase):
     def test_feature_frequency_variety_and_manual_selection(self):
-        features = [feature_at(step) for step in range(45)]
-        self.assertEqual([i for i, item in enumerate(features) if item], list(range(1, 45, 3)))
-        self.assertEqual({item["name"] for item in features if item}, set(FEATURE_LOOKUP))
+        expected = {"Art rotation": 37, WILDCARD: 3, "Birds off duty": 15,
+                    "Artists and paintings": 15, "Film poster spoofs": 8,
+                    "Around the world": 7, "Through history": 5, "Album covers": 5, "Surreal": 5}
+        for start in (0, 17, 100):
+            self.assertEqual(Counter(slot_at(i)[0] for i in range(start, start+100)), expected)
+        groups = defaultdict(list)
+        for step in range(600):
+            feature = feature_at(step)
+            if feature:
+                groups[slot_at(step)[0]].append(feature["name"])
+        self.assertEqual({name for group in groups.values() for name in group}, set(FEATURE_LOOKUP))
+        self.assertEqual(len(FEATURE_LOOKUP), 73)
+        for group in groups.values():
+            size = len(set(group))
+            self.assertEqual(len(set(group[:size])), size)
+            self.assertEqual(group[size:], group[:-size])
         for name, item in FEATURE_LOOKUP.items():
             self.assertEqual(choose_style([], preferred_style=name), item)
+        self.assertEqual(get_style(WILDCARD)["name"], WILDCARD)
+
+    def test_wildcard_remembers_more_than_eight_works(self):
+        history = [{"scene_rotation": {"wildcard": True, "setting": "An opera on ice"}}] + [{}]*30
+        with patch.object(compose.generation_ai, "_responses_create") as call:
+            call.return_value.output_text = '{"movement_options":[{}],"brief":{},"image_prompt":"Fresh idea"}'
+            result = compose.generation_ai.create_art_direction(
+                ["Robin"], [], history=history, season="winter", edition="daily",
+                observation_window="", subject_balance="shared", wildcard=True)
+            call.assert_called_once()
+            self.assertIn("An opera on ice", call.call_args.kwargs["input"])
+            self.assertNotIn("An opera on ice", result["image_prompt"])
 
     def test_feature_preserves_the_pending_deck(self):
         daily = {"art_style": "Pop art", "style_deck": ["Watercolour", "Linocut"]}
@@ -68,6 +94,10 @@ class SceneRotationTests(unittest.TestCase):
         ):
             result = compose.compose(birds=["Robin", "Blackbird"], excluded_terms=[])
             row = compose.load_creative_history()[0]
+            compose.compose(birds=["Robin"], excluded_terms=[], edition="style_test",
+                            style_override=WILDCARD)
+            self.assertTrue(plan.call_args.kwargs["wildcard"])
+            self.assertNotIn("scene_rotation", compose.load_creative_history()[-1])
             compose.compose(birds=["Robin"], excluded_terms=[], edition="style_test",
                             style_override="Card night")
             self.assertIn("teapot", image.call_args.args[0])

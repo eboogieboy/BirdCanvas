@@ -322,10 +322,19 @@ def create_art_direction(
     subject_balance: str,
     art_style: dict[str, str] | None = None,
     visual_plan: str = "",
+    wildcard: bool = False,
 ) -> dict[str, Any]:
     """One strong call replaces movement, selection, brief, DNA and prompt calls."""
     art_style = art_style or {"name": "Contemporary gallery art", "guidance": "Create original gallery-quality artwork."}
     family = art_style.get("family", "atmospheric")
+    # Wildcards are further apart than the normal eight-picture planning window.
+    # Keep this reference material out of the final image prompt.
+    if wildcard:
+        previous = [row["scene_rotation"]["setting"] for row in history
+                    if isinstance(row.get("scene_rotation"), dict)
+                    and row["scene_rotation"].get("wildcard")
+                    and row["scene_rotation"].get("setting")]
+        visual_plan += "\nEarlier wildcard ideas to avoid: " + json.dumps(previous[-4:])
     family_contracts = {
         "animation": (
             "Clearly HAND-DRAWN ANIMATION throughout; embrace the chosen cartoon "

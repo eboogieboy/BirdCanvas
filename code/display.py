@@ -410,6 +410,7 @@ CONTROL_HTML = r'''<!DOCTYPE html>
     <div class="field section">
       <label for="generation-test-style">Creative style test</label>
       <select id="generation-test-style">
+        <option value="Creative wildcard">Creative wildcard — invent a scene</option>
         __FEATURE_OPTIONS__
         <optgroup label="Animation">
           <option value="Playful cartoon">Playful cartoon</option>
