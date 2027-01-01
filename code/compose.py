@@ -10,7 +10,7 @@ from storage import get_birds, get_yesterday_birds
 from generation_settings import excluded_birds
 from paths import OUTPUT_DIR, DATA_DIR
 import generation_ai
-from art_style_rotation import FEATURE_RULES, choose_style, feature_at
+from art_style_rotation import FEATURE_RULES, WILDCARD, choose_style, feature_at, slot_at
 from art_scene_rotation import choose_scene, scene_contract
 OUTPUT = OUTPUT_DIR / "final_scene.png"
 CANDIDATE_DIR = OUTPUT_DIR / "candidates"
@@ -1625,7 +1625,10 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
                  if isinstance(row.get("scene_rotation"), dict)
                  and "variety_step" in row["scene_rotation"] and row.get("edition") != "style_test"), 0)
     regular = not (commission or style_override or edition in ("style_test", "special"))
-    art_style = (feature_at(step) if regular else None) or choose_style(history, preferred_style=style_override)
+    wildcard = (regular and slot_at(step)[0] == WILDCARD) or style_override == WILDCARD
+    art_style = (feature_at(step) if regular else None) or choose_style(
+        history, preferred_style=None if wildcard else style_override
+    )
     feature = art_style["family"] in FEATURE_RULES
     subject_balance = "shared" if feature else select_subject_balance()
     print("Subject balance:", subject_balance)
@@ -1634,7 +1637,17 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     })
     if regular:
         scene["variety_step"] = step
-    if feature:
+    if wildcard:
+        scene.update(composition="Creative wildcard", setting="Invent a new scene", prop=None,
+                     wildcard=True)
+        visual_plan = (
+            "Invent a completely new situation for the selected birds. Surprise us with "
+            "an unexpected action, place and viewpoint linked by one clear visual idea. "
+            "Use the chosen medium throughout. In abstract media translate the action "
+            "into gesture, rhythm and form. Avoid recent concepts. Describe the idea "
+            "in the gallery caption without claiming the scene was observed."
+        )
+    elif feature:
         scene.update(composition="Story-led portrait", setting=art_style["guidance"], prop=None)
         visual_plan = (
             "Build the scene around this action: " + scene["setting"] +
@@ -1658,6 +1671,7 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
         subject_balance=subject_balance,
         art_style=art_style,
         visual_plan=visual_plan,
+        wildcard=wildcard,
     )
 
     movements = direction["movement_options"]
@@ -1666,6 +1680,9 @@ def compose(source="today", birds=None, edition="daily", observation_window="", 
     brief = direction["brief"]
     creative_dna = direction.get("creative_dna", {})
     base_prompt = direction["image_prompt"]
+    if wildcard:
+        scene["setting"] = (brief.get("gallery_caption") or brief.get("composition")
+                            or base_prompt)[:320]
     # Reinforce distinctive media in the actual image-model call, not just
     # the Creative Director planning step.
     family = art_style["family"]

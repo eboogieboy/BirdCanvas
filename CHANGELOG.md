@@ -1,3 +1,9 @@
+## 0.28.0 — Wider creative rotation
+
+- Pick from 73 scenes or a creative wildcard in GalleryOS. Film and album references are wordless and composed for the vertical Frame.
+- Across 100 ordinary pictures, 40 use the art deck (including three invented wildcard scenarios), 15 are Birds off duty, 15 alternate artist studies with famous paintings, eight spoof films, seven travel the world, and five each explore history, album sleeves and surreal scenes.
+- Each collection cycles independently. The creative director sees previous wildcard ideas in the existing planning call. Style tests, local commissions and special editions do not advance this mix.
+
 ## 0.27.0 — Birds off duty
 
 - Every third ordinary generation, starting with the second, rotates through bird stories, artist studies and wordless film spoofs. Pick any of the 15 ideas from Creative style test.

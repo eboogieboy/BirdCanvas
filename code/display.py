@@ -1,5 +1,5 @@
 from html import escape
-from art_style_rotation import FEATURES
+from art_style_rotation import FEATURES, WILDCARD
 from ipaddress import IPv4Address
 from pathlib import Path
 import subprocess
@@ -27,7 +27,8 @@ def build_display_page() -> None:
     control_dir = OUTPUT_DIR / "control"
     control_dir.mkdir(parents=True, exist_ok=True)
     release = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
-    options = "".join(
+    options = f'<option value="{escape(WILDCARD)}">Creative wildcard — invent a scene</option>'
+    options += "".join(
         f'<optgroup label="{escape(group)}">' +
         "".join(f'<option value="{escape(name)}">{escape(name)}</option>' for name, _ in entries) +
         "</optgroup>" for group, entries in FEATURES.items()
